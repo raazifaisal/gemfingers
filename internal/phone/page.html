@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="{{.Language}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<title>{{if eq .View "enroll"}}{{t "enroll_title"}}{{else}}{{t "title"}}{{end}}</title>
+<link rel="stylesheet" href="/page.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<body data-view="{{.View}}" data-approve="{{t "approve"}}" data-deny="{{t "deny"}}" data-check="{{t "with_check"}}" data-offline="{{t "offline"}}" data-unsupported="{{t "unsupported"}}" data-canceled="{{t "canceled"}}" data-ready="{{t "enroll_ready"}}">
+<main>
+{{if eq .View "enroll"}}
+<h1>{{t "enroll_title"}}</h1>
+<p id="hint">{{t "enroll_hint"}}</p>
+<form id="enroll">
+<label for="code">{{t "code"}}</label>
+<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required>
+<button class="main">{{t "enroll_button"}}</button>
+</form>
+<p id="message" role="status"></p>
+<p id="next" hidden><a href="/">{{t "open_page"}}</a></p>
+{{else}}
+<header><h1>{{t "title"}}</h1><button id="refresh">{{t "refresh"}}</button></header>
+<p id="message" role="status"></p>
+<section id="requests" aria-live="polite"></section>
+<p id="empty" hidden>{{t "empty"}}</p>
+<section id="level" hidden>
+<h2>{{t "level"}}: <span id="now"></span></h2>
+<div id="levels"></div>
+<p id="stops" class="small"></p>
+<p class="small">{{t "level_hint"}}</p>
+</section>
+{{end}}
+</main>
+<script src="/page.js"></script>
+</html>

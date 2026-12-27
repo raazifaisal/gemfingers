@@ -1,0 +1,11 @@
+# Local runtime state when the server is started from this checkout
+.gh-home/
+
+# Go build output
+/bin/
+/dist/
+/internal/tunnel/embedded/cloudflared.gz
+
+# Local agent state & OS metadata
+.slim/deepwork/
+.DS_Store

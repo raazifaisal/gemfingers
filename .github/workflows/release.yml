@@ -1,0 +1,162 @@
+name: Build & Release
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: unit tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+          cache-dependency-path: go.sum
+
+      - name: Test
+        run: go test ./...
+
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-22.04
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+            target: linux-x86_64
+            artifact: gemfingers-linux-x86_64
+          - goos: linux
+            goarch: arm64
+            target: linux-aarch64
+            artifact: gemfingers-linux-aarch64
+          - goos: darwin
+            goarch: arm64
+            target: macos-arm64
+            artifact: gemfingers-macos-arm64
+          - goos: darwin
+            goarch: amd64
+            target: macos-amd64
+            artifact: gemfingers-macos-amd64
+          - goos: windows
+            goarch: amd64
+            target: windows-x86_64
+            artifact: gemfingers-windows-x86_64.exe
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+          cache-dependency-path: go.sum
+
+      - name: Build a static binary
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            version="${GITHUB_REF_NAME}"
+          else
+            version="dev-${GITHUB_SHA::7}"
+          fi
+          go build -trimpath \
+            -ldflags "-s -w -X gemfingers/internal/version.Version=${version}" \
+            -o "dist/${{ matrix.artifact }}" \
+            ./cmd/gemfingers
+
+      - name: Check the binary format
+        run: |
+          set -euo pipefail
+          bin="dist/${{ matrix.artifact }}"
+          file "$bin"
+          case "${{ matrix.target }}" in
+            linux-*)
+              file "$bin" | grep -q 'statically linked'
+              ;;
+            macos-arm64)
+              file "$bin" | grep -q 'arm64'
+              ;;
+            macos-amd64)
+              file "$bin" | grep -q 'x86_64'
+              ;;
+            windows-*)
+              file "$bin" | grep -q 'PE32+'
+              ;;
+          esac
+
+      - name: Smoke-test the Linux x86_64 binary
+        if: matrix.target == 'linux-x86_64'
+        run: |
+          set -euo pipefail
+          bin="dist/${{ matrix.artifact }}"
+          chmod +x "$bin"
+          "$bin" version
+          "$bin" --help >/dev/null
+          out=$("$bin" stdio --help 2>&1 || true)
+          printf '%s\n' "$out" | grep -q workspace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/${{ matrix.artifact }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: gemfingers-*
+          merge-multiple: false
+
+      - name: Stage named binaries
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          for dir in artifacts/gemfingers-*; do
+            name=$(basename "$dir")
+            src=$(find "$dir" -type f -print -quit)
+            install -m 0755 "$src" "release/$name"
+          done
+          ls -l release
+
+      - name: Attach the binaries to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          notes='Single-file Go builds for Linux (x86_64, aarch64), macOS (Apple Silicon, Intel), and Windows (x86_64). Includes OAuth, Tailscale Funnel / Cloudflare tunnels, OS sandboxing (Seatbelt / bwrap), Bubble Tea setup UI, deterministic code_outline, manage_plan checkpoints, and pure-Go Code Mode with concurrent gather and session mem scratchpad (no CPython required; no class, with, match, yield, walrus assignments, or decorators; re uses Go RE2). chmod +x the Unix files. macOS binaries are unsigned. Linux binaries are statically linked (CGO_ENABLED=0).'
+          for _ in 1 2 3 4 5; do
+            if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
+              break
+            fi
+            gh release create "$tag" --repo "$GH_REPO" --title "$tag" --notes "$notes" && break
+            sleep 2
+          done
+          gh release view "$tag" --repo "$GH_REPO" >/dev/null
+          gh release upload "$tag" --repo "$GH_REPO" release/* --clobber

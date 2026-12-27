@@ -1,0 +1,34 @@
+/* The look of the console on the Mac, for a small screen and also dark. */
+:root { --back: #fff; --text: #111; --soft: #595959; --line: #ddd; --card: #fff8f8; --edge: #d99; --info: #f6faff; --info-edge: #9bd; --code: #fff; --button: #efefef; --main: #123047; --on-main: #fff; }
+@media (prefers-color-scheme: dark) {
+  :root { --back: #161616; --text: #eee; --soft: #adadad; --line: #3a3a3a; --card: #251b1b; --edge: #8a5050; --info: #18202a; --info-edge: #45607c; --code: #111; --button: #333; --main: #f6c945; --on-main: #111; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--back); color: var(--text); font: 16px/1.45 -apple-system, sans-serif; -webkit-text-size-adjust: 100%; }
+main { max-width: 640px; margin: auto; padding: 16px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h1 { font-size: 21px; margin: 8px 0; }
+h2 { font-size: 17px; margin: 0 0 10px; }
+p { margin: 8px 0; }
+a { color: inherit; }
+.small { color: var(--soft); font-size: 14px; }
+.card { margin: 12px 0; padding: 12px; border: 1px solid var(--edge); border-radius: 6px; background: var(--card); }
+.card dl { display: grid; grid-template-columns: 1fr; gap: 2px; margin: 0 0 8px; font-size: 14px; color: var(--soft); }
+.card dd { margin: 0; overflow: hidden; overflow-wrap: anywhere; }
+/* The whole text, never cut and never in a box that scrolls: the buttons come
+   after its end. The letters stay in their real order, also in Arabic text. */
+pre { overflow: hidden; margin: 0 0 12px; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--code); font: 14px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; direction: ltr; unicode-bidi: bidi-override; }
+button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--button); color: var(--text); font: inherit; touch-action: manipulation; }
+button.main { border-color: var(--main); background: var(--main); color: var(--on-main); font-weight: 600; }
+button:disabled { opacity: .5; }
+:focus-visible { outline: 3px solid #4a90d9; outline-offset: 2px; }
+.pair { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+#level { margin-top: 24px; padding: 12px; border: 1px solid var(--info-edge); border-radius: 6px; background: var(--info); }
+button small { display: block; }
+#levels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.result { margin: 0; font-weight: 600; }
+#message:empty, .error:empty, #stops:empty { display: none; }
+#message, .error { font-weight: 600; }
+#empty { padding: 24px 0; text-align: center; color: var(--soft); }
+#enroll { display: grid; gap: 10px; margin-top: 16px; }
+input { min-height: 52px; width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--code); color: var(--text); font: 24px ui-monospace, Menlo, monospace; letter-spacing: 2px; }

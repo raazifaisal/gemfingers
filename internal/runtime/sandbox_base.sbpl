@@ -1,0 +1,60 @@
+(version 1)
+
+; Everything that is not allowed below is refused. The structure follows the
+; profiles of OpenAI Codex and Anthropic sandbox-runtime, see NOTICE.
+(deny default)
+
+; "deny default" does not cover every operation in version 1 profiles, so these
+; are named. Without process-info*, a command can read the environment of other
+; programs, this server included. The rest can start programs outside the
+; sandbox or use the desktop.
+(deny process-info*)
+(deny job-creation lsopen appleevent-send mach-register mach-task-name mach-task-read
+      iokit* user-preference* managed-preference-read distributed-notification-post
+      authorization-right-obtain device-camera device-microphone hid-control)
+
+(allow process-exec process-fork)
+(deny process-exec (literal "/bin/launchctl"))
+(allow signal (target same-sandbox))
+(allow process-info* (target same-sandbox))
+(allow system-sched)
+(allow pseudo-tty)
+(allow ipc-posix-sem ipc-posix-shm*)
+
+; User names. The related "membership" service stays closed on purpose: without
+; it macOS cannot find its shared temporary folder, so mktemp and the Xcode
+; tools use TMPDIR.
+(allow mach-lookup (global-name "com.apple.system.opendirectoryd.libinfo"))
+
+(allow sysctl-read
+  (sysctl-name-prefix "hw.")
+  (sysctl-name-prefix "machdep.")
+  (sysctl-name-prefix "kern.os")
+  (sysctl-name-prefix "net.routetable")
+  (sysctl-name-prefix "sysctl.")
+  (sysctl-name "kern.argmax")
+  (sysctl-name "kern.boottime")
+  (sysctl-name "kern.hostname")
+  (sysctl-name "kern.maxfiles")
+  (sysctl-name "kern.maxfilesperproc")
+  (sysctl-name "kern.maxproc")
+  (sysctl-name "kern.ngroups")
+  (sysctl-name "kern.usrstack64")
+  (sysctl-name "kern.version")
+  (sysctl-name "vm.loadavg"))
+
+(allow file-read*)
+
+; Only harmless devices. Disks, other terminals, and network taps stay closed.
+(deny file-read* file-read-data (subpath "/dev"))
+(allow file-read-metadata (subpath "/dev"))
+(allow file-read* file-read-data
+  (literal "/dev") (literal "/dev/null") (literal "/dev/zero") (literal "/dev/random") (literal "/dev/urandom")
+  (literal "/dev/stdin") (literal "/dev/stdout") (literal "/dev/stderr") (literal "/dev/ptmx") (subpath "/dev/fd"))
+(allow file-write-data
+  (literal "/dev/null") (literal "/dev/zero") (literal "/dev/stdout") (literal "/dev/stderr") (literal "/dev/ptmx")
+  (subpath "/dev/fd"))
+(allow file-ioctl (literal "/dev/null") (literal "/dev/ptmx"))
+; A terminal that the command itself opened.
+(allow file-read* file-read-data file-write* file-ioctl
+  (require-all (regex #"^/dev/ttys[0-9]+") (extension "com.apple.sandbox.pty")))

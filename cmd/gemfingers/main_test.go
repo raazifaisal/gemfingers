@@ -1,0 +1,443 @@
+package main
+
+import (
+	"bytes"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"flag"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"gemfingers/internal/config"
+	"gemfingers/internal/i18n"
+	"gemfingers/internal/tunnel"
+)
+
+func TestDevNullIsNotATTY(t *testing.T) {
+	file, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode()&os.ModeCharDevice == 0 {
+		t.Fatal("/dev/null was not a character device; the old check would not have misfired")
+	}
+	if fileIsTerminal(file) {
+		t.Fatal("/dev/null looked like a terminal")
+	}
+}
+
+func TestStdioMCPConfigJSON(t *testing.T) {
+	t.Setenv("GEMFINGERS_HOME", t.TempDir())
+
+	raw := stdioMCPConfigJSON(stdioStartupOptions{
+		Command:   "/usr/local/bin/gemfingers",
+		Workspace: "/work/demo",
+	})
+	var parsed map[string]map[string]map[string]any
+	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
+		t.Fatalf("invalid stdio config JSON: %v\n%s", err, raw)
+	}
+	entry := parsed["mcpServers"]["gemfingers"]
+	if entry["command"] != "/usr/local/bin/gemfingers" {
+		t.Fatalf("unexpected command: %#v", entry)
+	}
+	args, _ := entry["args"].([]any)
+	if len(args) != 3 || args[0] != "stdio" || args[1] != "--workspace" || args[2] != "/work/demo" {
+		t.Fatalf("unexpected default args: %#v", args)
+	}
+
+	rawCustom := stdioMCPConfigJSON(stdioStartupOptions{
+		Command:        "",
+		Workspace:      "/work/demo",
+		HoldMs:         12000,
+		DisableAudit:   true,
+		DisableSandbox: true,
+	})
+	var custom map[string]map[string]map[string]any
+	if err := json.Unmarshal([]byte(rawCustom), &custom); err != nil {
+		t.Fatalf("invalid custom stdio config JSON: %v\n%s", err, rawCustom)
+	}
+	customEntry := custom["mcpServers"]["gemfingers"]
+	if customEntry["command"] != "gemfingers" {
+		t.Fatalf("expected fallback command name, got %#v", customEntry["command"])
+	}
+	customArgsText := rawCustom
+	for _, flag := range []string{"--hold-ms", "12000", "--no-audit-log", "--no-sandbox"} {
+		if !strings.Contains(customArgsText, flag) {
+			t.Fatalf("expected flag %q in %s", flag, customArgsText)
+		}
+	}
+
+	roRaw := stdioMCPConfigJSON(stdioStartupOptions{
+		Command:   "gemfingers",
+		Workspace: "/work/demo",
+		SandboxRO: []string{"/opt/cfg", "/home/me/.npmrc"},
+	})
+	for _, want := range []string{"--sandbox-ro", "/opt/cfg", "/home/me/.npmrc"} {
+		if !strings.Contains(roRaw, want) {
+			t.Fatalf("expected %q in %s", want, roRaw)
+		}
+	}
+	if strings.Contains(stdioMCPConfigJSON(stdioStartupOptions{
+		Command:        "gemfingers",
+		Workspace:      "/work/demo",
+		DisableSandbox: true,
+		SandboxRO:      []string{"/opt/cfg"},
+	}), "--sandbox-ro") {
+		t.Fatalf("--sandbox-ro should be omitted when --no-sandbox is set")
+	}
+
+	summary := formatStdioStartup(stdioStartupOptions{
+		Command:     "gemfingers",
+		Workspace:   "/work/demo",
+		AuditPath:   "/tmp/audit.jsonl",
+		SandboxMode: "seatbelt",
+		SandboxRO:   []string{"/opt/cfg"},
+	})
+	for _, want := range []string{"Workspace: /work/demo", "Sandbox:   seatbelt", "Sandbox RO: /opt/cfg", "Audit log: /tmp/audit.jsonl", `"mcpServers"`, `"gemfingers"`, "--audit-log"} {
+		if !strings.Contains(summary, want) {
+			t.Fatalf("missing %q in stdio startup summary:\n%s", want, summary)
+		}
+	}
+
+	t.Setenv("GEMFINGERS_SANDBOX_RO", strings.Join([]string{"/env/one", "/env/two"}, string(os.PathListSeparator)))
+	mergedRO := resolveSandboxRO([]string{"/flag/one"})
+	if len(mergedRO) != 3 || mergedRO[0] != "/env/one" || mergedRO[1] != "/env/two" || mergedRO[2] != "/flag/one" {
+		t.Fatalf("unexpected resolveSandboxRO: %#v", mergedRO)
+	}
+}
+
+func TestHTTPMCPConfigJSON(t *testing.T) {
+	raw := httpMCPConfigJSON("http://127.0.0.1:7676/mcp")
+	var parsed map[string]map[string]map[string]string
+	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
+		t.Fatalf("invalid http config JSON: %v\n%s", err, raw)
+	}
+	if parsed["mcpServers"]["gemfingers"]["url"] != "http://127.0.0.1:7676/mcp" {
+		t.Fatalf("unexpected http config: %#v", parsed)
+	}
+	summary := formatHTTPStartupConfig("/work/demo", "none", "", "https://example.ts.net/mcp")
+	for _, want := range []string{"Workspace: /work/demo", "Sandbox:   none", "Audit log: disabled", "https://example.ts.net/mcp", `"mcpServers"`} {
+		if !strings.Contains(summary, want) {
+			t.Fatalf("missing %q in http startup summary:\n%s", want, summary)
+		}
+	}
+}
+
+func TestHelpOutputsAreComplete(t *testing.T) {
+	for _, lang := range []string{"en", "zh"} {
+		help := i18n.TLang(lang, "cli.help", nil)
+		for _, want := range []string{"stdio", "--workspace", "GEMFINGERS_NO_SANDBOX", "mcpServers", " 16 ", "code_outline", "git_history", "manage_plan", "role", "checkpoints", "trust", "allow"} {
+			if !strings.Contains(help, want) {
+				t.Fatalf("cli.help (%s) missing %q:\n%s", lang, want, help)
+			}
+		}
+	}
+
+	var stdioBuf bytes.Buffer
+	stdioFS, _ := newStdioFlagSet(&stdioBuf)
+	if err := stdioFS.Parse([]string{"-h"}); !errors.Is(err, flag.ErrHelp) {
+		t.Fatalf("expected flag.ErrHelp for stdio -h, got %v", err)
+	}
+	stdioOut := stdioBuf.String()
+	for _, want := range []string{"Usage: gemfingers stdio", "GEMFINGERS_NO_SANDBOX", "mcpServers"} {
+		if !strings.Contains(stdioOut, want) {
+			t.Fatalf("stdio -h missing %q:\n%s", want, stdioOut)
+		}
+	}
+
+	var serveBuf bytes.Buffer
+	serveFS, _ := newServeFlagSet(&serveBuf)
+	serveFS.VisitAll(func(f *flag.Flag) {
+		if strings.TrimSpace(f.Usage) == "" {
+			t.Fatalf("serve flag -%s has empty usage", f.Name)
+		}
+	})
+	if err := serveFS.Parse([]string{"-h"}); !errors.Is(err, flag.ErrHelp) {
+		t.Fatalf("expected flag.ErrHelp for serve -h, got %v", err)
+	}
+	if !strings.Contains(serveBuf.String(), "Usage: gemfingers serve") {
+		t.Fatalf("serve -h missing usage:\n%s", serveBuf.String())
+	}
+
+	var helpBuf bytes.Buffer
+	if code := runHelp([]string{"stdio"}, &helpBuf); code != 0 || !strings.Contains(helpBuf.String(), "Usage: gemfingers stdio") {
+		t.Fatalf("runHelp stdio failed: code=%d out=%s", code, helpBuf.String())
+	}
+	helpBuf.Reset()
+	if code := runHelp([]string{"serve"}, &helpBuf); code != 0 || !strings.Contains(helpBuf.String(), "Usage: gemfingers serve") {
+		t.Fatalf("runHelp serve failed: code=%d out=%s", code, helpBuf.String())
+	}
+}
+
+func TestHTTPMCPConfigWithBearerJSON(t *testing.T) {
+	raw := httpMCPConfigWithBearerJSON("https://mcp.example.com/mcp", "gh_secret_123")
+	var parsed map[string]map[string]map[string]any
+	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
+		t.Fatalf("invalid json: %v\n%s", err, raw)
+	}
+	entry := parsed["mcpServers"]["gemfingers"]
+	if entry["url"] != "https://mcp.example.com/mcp" {
+		t.Fatalf("unexpected url: %#v", entry)
+	}
+	headers, _ := entry["headers"].(map[string]any)
+	if headers["Authorization"] != "Bearer gh_secret_123" {
+		t.Fatalf("unexpected headers: %#v", headers)
+	}
+}
+
+// The message for a broken config.json names a command. It must work as it is.
+func TestTheAdviceForABrokenConfigWorks(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("GEMFINGERS_HOME", home)
+	t.Setenv("GEMINI_SPACE_HOME", "")
+	t.Setenv("HOME", home)
+	if err := os.WriteFile(config.Path(), []byte(`{"connect":"lo`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := config.Load()
+	if err == nil {
+		t.Fatal("a broken file was accepted")
+	}
+	_, advice, _ := strings.Cut(err.Error(), "run: gemfingers init ")
+	advice, _, _ = strings.Cut(advice, " (")
+	args := strings.Fields(strings.Replace(advice, "/path/to/project", t.TempDir(), 1))
+	stdout := os.Stdout
+	os.Stdout, _ = os.Open(os.DevNull)
+	code := runInit(args)
+	os.Stdout = stdout
+	if _, err := config.Load(); code != 0 || err != nil {
+		t.Fatalf("init %q: code %d, %v", args, code, err)
+	}
+}
+
+func TestInitAndConfigSetCloudflareSettings(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("GEMFINGERS_HOME", home)
+	t.Setenv("GEMINI_SPACE_HOME", "")
+	t.Setenv("HOME", home)
+
+	tok := base64.StdEncoding.EncodeToString([]byte(`{"a":"acc-init","t":"tun-init-id","s":"raw-cf-secret-xyz"}`))
+
+	origStdout := os.Stdout
+	r1, w1, _ := os.Pipe()
+	os.Stdout = w1
+	code := runInit([]string{
+		"--connect", "cloudflare",
+		"--workspace", filepath.Join(t.TempDir(), "project"),
+		"--cf-token", tok,
+		"--cf-protocol", "http2",
+		"--cf-proxy", "http://alice:proxySecret99@127.0.0.1:7890",
+		"--bearer-token", "auto",
+	})
+	_ = w1.Close()
+	os.Stdout = origStdout
+	out1, _ := io.ReadAll(r1)
+	_ = r1.Close()
+	if code != 0 {
+		t.Fatalf("init with cf flags failed: code=%d out=%s", code, string(out1))
+	}
+
+	cfg, err := config.Load()
+	if err != nil || cfg.Connect != "cloudflare" {
+		t.Fatalf("expected cloudflare config, got %+v err=%v", cfg, err)
+	}
+	settings, err := tunnel.LoadCloudflareSettings()
+	if err != nil {
+		t.Fatalf("LoadCloudflareSettings failed: %v", err)
+	}
+	if settings.TunnelID != "tun-init-id" || settings.Protocol != "http2" || !strings.HasPrefix(settings.BearerToken, "gh_") {
+		t.Fatalf("unexpected saved settings: %+v", settings)
+	}
+
+	// `config show` must not leak raw CF token, proxy password, or bearer token.
+	r2, w2, _ := os.Pipe()
+	os.Stdout = w2
+	showCode := runConfig([]string{"show"})
+	_ = w2.Close()
+	os.Stdout = origStdout
+	showOutBytes, _ := io.ReadAll(r2)
+	_ = r2.Close()
+	showOut := string(showOutBytes)
+	if showCode != 0 {
+		t.Fatalf("config show failed: %d", showCode)
+	}
+	if !strings.Contains(showOut, "tun-init-id") || !strings.Contains(showOut, "http2") {
+		t.Fatalf("config show missing expected CF summary:\n%s", showOut)
+	}
+	for _, secret := range []string{tok, settings.BearerToken, "proxySecret99"} {
+		if strings.Contains(showOut, secret) {
+			t.Fatalf("config show leaked secret %q:\n%s", secret, showOut)
+		}
+	}
+
+	// `config set cf-token=` clears token back to quick tunnel while preserving protocol.
+	if c := runConfigSet([]string{"cf-token=", "cf-proxy=", "bearer-token="}); c != 0 {
+		t.Fatalf("config set clear failed: %d", c)
+	}
+	cleared, err := tunnel.LoadCloudflareSettings()
+	if err != nil {
+		t.Fatalf("expected protocol to keep settings file: %v", err)
+	}
+	if cleared.Token != "" || cleared.Proxy != "" || cleared.BearerToken != "" || cleared.Protocol != "http2" {
+		t.Fatalf("unexpected settings after clearing: %+v", cleared)
+	}
+}
+
+func TestPrintPublicEndpointBanner(t *testing.T) {
+	var buf bytes.Buffer
+	printPublicEndpointBanner(&buf, "cloudflare", "https://abc-xyz.trycloudflare.com", "127.0.0.1", 7676, false, tunnel.CloudflareSettings{
+		Protocol: "http2",
+		Proxy:    "http://user:pw@127.0.0.1:7890",
+	})
+	out := buf.String()
+	for _, want := range []string{
+		"Public Domain:   abc-xyz.trycloudflare.com",
+		"Public Origin:   https://abc-xyz.trycloudflare.com",
+		"Public MCP URL:  https://abc-xyz.trycloudflare.com/mcp",
+		"Web Console:     http://127.0.0.1:7676/web (only on this computer)",
+		"CF Protocol:     http2",
+		"user:***@127.0.0.1:7890",
+	} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("banner missing %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, ":pw@") {
+		t.Fatalf("banner leaked proxy password:\n%s", out)
+	}
+}
+
+func TestYoloFlagsAndStartupFormatting(t *testing.T) {
+	t.Setenv("GEMFINGERS_HOME", t.TempDir())
+
+	var stdioBuf bytes.Buffer
+	stdioFS, stdioFl := newStdioFlagSet(&stdioBuf)
+	if err := stdioFS.Parse([]string{"--yolo", "--workspace", "/work/demo"}); err != nil {
+		t.Fatalf("stdio --yolo parse: %v", err)
+	}
+	if !*stdioFl.yolo {
+		t.Fatal("expected stdio --yolo flag to be true")
+	}
+
+	var serveBuf bytes.Buffer
+	serveFS, serveFl := newServeFlagSet(&serveBuf)
+	if err := serveFS.Parse([]string{"--yolo", "--port", "8080"}); err != nil {
+		t.Fatalf("serve --yolo parse: %v", err)
+	}
+	if !*serveFl.yolo {
+		t.Fatal("expected serve --yolo flag to be true")
+	}
+
+	yoloConfig := stdioMCPConfigJSON(stdioStartupOptions{
+		Command:   "gemfingers",
+		Workspace: "/work/demo",
+		Yolo:      true,
+	})
+	if !strings.Contains(yoloConfig, `"--yolo"`) {
+		t.Fatalf("expected --yolo in stdio MCP config JSON:\n%s", yoloConfig)
+	}
+	stdioSummary := formatStdioStartup(stdioStartupOptions{
+		Command:     "gemfingers",
+		Workspace:   "/work/demo",
+		SandboxMode: "seatbelt",
+		Yolo:        true,
+	})
+	if !strings.Contains(stdioSummary, "Mode:      yolo (server approval step off; Gemini may still ask)") {
+		t.Fatalf("missing YOLO mode line in stdio summary:\n%s", stdioSummary)
+	}
+	httpSummary := formatHTTPStartup("/work/demo", "none", "", "https://example.ts.net/mcp", true, false)
+	if !strings.Contains(httpSummary, "Mode:      yolo (server approval step off; Gemini may still ask)") {
+		t.Fatalf("missing YOLO mode line in http summary:\n%s", httpSummary)
+	}
+	httpBearerSummary := formatHTTPStartupFull("/work/demo", "none", "", "https://example.ts.net/mcp", "gh_secret_123", true, false)
+	if !strings.Contains(httpBearerSummary, "Mode:      yolo (server approval step off; Gemini may still ask)") || !strings.Contains(httpBearerSummary, "Bearer gh_secret_123") {
+		t.Fatalf("unexpected http bearer YOLO summary:\n%s", httpBearerSummary)
+	}
+
+	var helpBuf bytes.Buffer
+	stdioHelpFS, _ := newStdioFlagSet(&helpBuf)
+	_ = stdioHelpFS.Parse([]string{"-h"})
+	if !strings.Contains(helpBuf.String(), "GEMFINGERS_YOLO=1") {
+		t.Fatalf("stdio -h missing GEMFINGERS_YOLO=1:\n%s", helpBuf.String())
+	}
+	for _, lang := range []string{"en", "zh"} {
+		if !strings.Contains(i18n.TLang(lang, "cli.help", nil), "GEMFINGERS_YOLO=1") {
+			t.Fatalf("cli.help (%s) missing GEMFINGERS_YOLO=1", lang)
+		}
+	}
+
+	var hideBuf bytes.Buffer
+	hideFS, hideFl := newStdioFlagSet(&hideBuf)
+	if err := hideFS.Parse([]string{"--sandbox-hide-secrets", "--workspace", "/work/demo"}); err != nil {
+		t.Fatalf("stdio --sandbox-hide-secrets parse: %v", err)
+	}
+	if !*hideFl.hideSecrets {
+		t.Fatal("expected stdio --sandbox-hide-secrets flag to be true")
+	}
+	var serveHideBuf bytes.Buffer
+	serveFS, serveHideFl := newServeFlagSet(&serveHideBuf)
+	if err := serveFS.Parse([]string{"--sandbox-hide-secrets"}); err != nil {
+		t.Fatalf("serve --sandbox-hide-secrets parse: %v", err)
+	}
+	if !*serveHideFl.hideSecrets {
+		t.Fatal("expected serve --sandbox-hide-secrets flag to be true")
+	}
+	hideConfig := stdioMCPConfigJSON(stdioStartupOptions{
+		Command:     "gemfingers",
+		Workspace:   "/work/demo",
+		HideSecrets: true,
+		SandboxMode: "bwrap",
+	})
+	if !strings.Contains(hideConfig, `"--sandbox-hide-secrets"`) {
+		t.Fatalf("expected --sandbox-hide-secrets in stdio MCP config JSON:\n%s", hideConfig)
+	}
+	if strings.Contains(stdioMCPConfigJSON(stdioStartupOptions{
+		Command:        "gemfingers",
+		Workspace:      "/work/demo",
+		HideSecrets:    true,
+		DisableSandbox: true,
+	}), "--sandbox-hide-secrets") {
+		t.Fatal("--sandbox-hide-secrets should be omitted when --no-sandbox is set")
+	}
+	hideSummary := formatStdioStartup(stdioStartupOptions{
+		Command:     "gemfingers",
+		Workspace:   "/work/demo",
+		SandboxMode: "bwrap",
+		HideSecrets: true,
+	})
+	if !strings.Contains(hideSummary, "Secrets:   hidden") {
+		t.Fatalf("missing secrets line in stdio summary:\n%s", hideSummary)
+	}
+	offSummary := formatHTTPStartup("/work/demo", "none", "", "https://example.ts.net/mcp", false, true)
+	if !strings.Contains(offSummary, "Secrets:   requested, not applied") {
+		t.Fatalf("missing inactive secrets line:\n%s", offSummary)
+	}
+	hideBuf.Reset()
+	helpFS, _ := newStdioFlagSet(&hideBuf)
+	_ = helpFS.Parse([]string{"-h"})
+	if !strings.Contains(hideBuf.String(), "sandbox-hide-secrets") || !strings.Contains(hideBuf.String(), "GEMFINGERS_SANDBOX_HIDE_SECRETS=1") {
+		t.Fatalf("stdio -h missing secret-hiding flag or env:\n%s", hideBuf.String())
+	}
+	serveHideBuf.Reset()
+	serveHelp, _ := newServeFlagSet(&serveHideBuf)
+	_ = serveHelp.Parse([]string{"-h"})
+	if !strings.Contains(serveHideBuf.String(), "sandbox-hide-secrets") || !strings.Contains(serveHideBuf.String(), "GEMFINGERS_SANDBOX_HIDE_SECRETS=1") {
+		t.Fatalf("serve -h missing secret-hiding flag:\n%s", serveHideBuf.String())
+	}
+	for _, lang := range []string{"en", "zh"} {
+		help := i18n.TLang(lang, "cli.help", nil)
+		if !strings.Contains(help, "GEMFINGERS_SANDBOX_HIDE_SECRETS=1") {
+			t.Fatalf("cli.help (%s) missing GEMFINGERS_SANDBOX_HIDE_SECRETS=1", lang)
+		}
+	}
+}

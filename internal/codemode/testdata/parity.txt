@@ -1,0 +1,1595 @@
+return 2**62*4
+#=> 18446744073709551616
+
+return 9223372036854775807 + 1
+#=> 9223372036854775808
+
+return -9223372036854775807 - 2
+#=> -9223372036854775809
+
+return 10**18*10
+#=> 10000000000000000000
+
+return (2**100, 10**30, -(2**63), 2**63, -2**63)
+#=> (1267650600228229401496703205376, 1000000000000000000000000000000, -9223372036854775808, 9223372036854775808, -9223372036854775808)
+
+return (1 << 63, 1 << 64, -1 << 63, (1 << 100) >> 98, -5 >> 1, -(2**70) >> 3)
+#=> (9223372036854775808, 18446744073709551616, -9223372036854775808, 4, -3, -147573952589676412928)
+
+return pow(3, 1000, 2**61-1)
+#=> 1236409068333599307
+
+return (pow(3, 1000, -7), pow(-3, 3, 5), pow(2, -1, 7), pow(2**70, 3, 1000007))
+#=> (-3, 3, 4, 331585)
+
+return sum([1766700000000000000] * 6)
+#=> 10600200000000000000
+
+return sum([2**62, 2**62, 2**62], 1)
+#=> 13835058055282163713
+
+return abs(-2**63), -(-2**63), abs(-9223372036854775808)
+#=> (9223372036854775808, 9223372036854775808, 9223372036854775808)
+
+return (7 // 2, -7 // 2, 7 // -2, -7 // -2, 7 % 3, -7 % 3, 7 % -3, -7 % -3)
+#=> (3, -4, -4, 3, 1, 2, -2, -1)
+
+return ((2**70) // 7, -(2**70) // 7, (2**70) // -7, (2**70) % 7, -(2**70) % 7, (2**70) % -7)
+#=> (168655945816773043346, -168655945816773043347, -168655945816773043347, 2, 5, -5)
+
+return (divmod(-2**70, 3), divmod(2**70, -3), divmod(-7, 2), divmod(7.5, 2), divmod(-7.5, 2))
+#=> ((-393530540239137101142, 2), (-393530540239137101142, -2), (-4, 1), (3.0, 1.5), (-4.0, 0.5))
+
+return -9223372036854775808 // -1
+#=> 9223372036854775808
+
+return (2**64 & 2**64 - 1, 2**64 | 1, 2**64 ^ 3, ~(2**64), ~5, -2**64 & 0xff)
+#=> (0, 18446744073709551617, 18446744073709551619, -18446744073709551617, -6, 0)
+
+return int('123456789012345678901234567890') + 1
+#=> 123456789012345678901234567891
+
+return (int('0xff', 16), int('ff', 16), int('0b101', 2), int('0o17', 0), int('0x1F', 0), int('1_000'), int(' -42 '), int('+7'))
+#=> (255, 255, 5, 15, 31, 1000, -42, 7)
+
+return int('12', base=8)
+#=> 10
+
+return (int(1e20), int(-1e20), int(3.99), int(-3.99), int(True))
+#=> (100000000000000000000, -100000000000000000000, 3, -3, 1)
+
+return int(float('inf'))
+#=> !OverflowError
+
+return int(float('nan'))
+#=> !ValueError
+
+return int('12.5')
+#=> !ValueError
+
+return int('')
+#=> !ValueError
+
+return int('z', 36), int('Zz', 36)
+#=> (35, 1295)
+
+return int('9', 8)
+#=> !ValueError
+
+return int([1])
+#=> !TypeError
+
+return (round(10**25 + 5, -1), round(2**70, -5), round(15, -1), round(25, -1), round(-15, -1), round(149, -2), round(5, -3))
+#=> (10000000000000000000000000, 1180591620717411300000, 20, 20, -20, 100, 0)
+
+return (round(1e20), round(2.5), round(3.5), round(-2.5), round(0.5), round(1.5), round(-0.5))
+#=> (100000000000000000000, 2, 4, -2, 0, 2, 0)
+
+return (round(2.675, 2), round(1.115, 2), round(1.005, 2), round(0.285, 2), round(1.25, 1), round(1.35, 1), round(5.015, 2))
+#=> (2.67, 1.11, 1.0, 0.28, 1.2, 1.4, 5.01)
+
+return (round(1234.5678, -2), round(1250.0, -2), round(1350.0, -2), round(1e300, 2), round(2.5, 0), round(-1.5, None))
+#=> (1200.0, 1200.0, 1400.0, 1e+300, 2.0, -2)
+
+return round(number=2.567, ndigits=1)
+#=> 2.6
+
+return (2**53 == 2**53 + 1, 2**53 + 1 > 2**53, 9007199254740993 > 9007199254740992.0, 2**53 == float(2**53), 2**63 == 9.223372036854775807e18)
+#=> (False, True, True, True, True)
+
+return (2**1000 > 1e300, 2**2000 > float('inf'), -2**2000 < float('-inf'), 2**2000 > 1.5)
+#=> (True, False, False, True)
+
+return max(2**64, 2**64 + 1, 1.5) - 2**64
+#=> 1
+
+return sorted([2**64, 3, 2**65, -2**64, 2.5])
+#=> [-18446744073709551616, 2.5, 3, 18446744073709551616, 36893488147419103232]
+
+return {2**64: 'a', 2**64 + 1: 'b'}[2**64 + 1]
+#=> 'b'
+
+return ({1: 'a', 1.0: 'b', True: 'c'}, {2**70: 1}.get(float(2**70)), len({2**70, float(2**70)}))
+#=> ({1: 'c'}, 1, 1)
+
+return len({1, 1.0, True, 2**64, 2**64 + 1, 0.5, '1'})
+#=> 5
+
+return (2**70 / 2**69, 10**400 / 10**399, 1 / 3, 2**53 / 3, (2**64 + 1) / (2**64), 7 / 7)
+#=> (2.0, 10.0, 0.3333333333333333, 3002399751580330.5, 1.0, 1.0)
+
+return 10**400 / 3
+#=> !OverflowError
+
+return float(10**400)
+#=> !OverflowError
+
+return (2**0.5, 4**0.5, 2**-1, 2**-2, 2.0**3, 10**-3, (-2)**3, (-2)**2, 0**0)
+#=> (1.4142135623730951, 2.0, 0.5, 0.25, 8.0, 0.001, -8, 4, 1)
+
+return 0**-1
+#=> !ZeroDivisionError
+
+return 0.0**-1
+#=> !ZeroDivisionError
+
+return 10.0**400
+#=> !OverflowError
+
+return -2**2, (-2)**2, 2**3**2, 2**-1**2
+#=> (-4, 4, 512, 0.5)
+
+return (1e308 * 10, -1e308 * 10, 1e-400)
+#=> (inf, -inf, 0.0)
+
+return (5.5 // 2, -5.5 // 2, 1.0 // 0.1, 0.3 // 0.1, 1 // 0.1, 7.5 // True, -0.0 // 1)
+#=> (2.0, -3.0, 9.0, 2.0, 9.0, 7.0, -0.0)
+
+return (5.5 % 2, -5.5 % 2, 5.5 % -2, 1.0 % 0.1, 0.3 % 0.1, -1e-20 % 3, 6.0 % 3, -6.0 % 3, 5 % 2.5)
+#=> (1.5, 0.5, -0.5, 0.09999999999999995, 0.09999999999999998, 3.0, 0.0, 0.0, 0.0)
+
+return 1.5 // 0
+#=> !ZeroDivisionError
+
+return 1.5 % 0
+#=> !ZeroDivisionError
+
+return 5 % 0
+#=> !ZeroDivisionError
+
+return 5 / 0
+#=> !ZeroDivisionError
+
+return 5 // 0
+#=> !ZeroDivisionError
+
+return (True + True, True * 3, -True, ~True, True / 2, True // 1, True % 2, +True)
+#=> (2, 3, -1, -2, 0.5, 1, 1, 1)
+
+return (True & False, True | False, True ^ True, True & 1, True | 2, 1 & True)
+#=> (False, True, False, 1, 3, 1)
+
+return (True == 1, False == 0, True == 1.0, 'a' == 1, None == 0, [] == (), 1 == 1.0)
+#=> (True, True, True, False, False, False, True)
+
+return (0x1F, 0b101, 0o17, 1_000_000, 0xFF_FF, 1e3, 1.5e-7, .5, 5., 1_0.5, 0xdeadbeef)
+#=> (31, 5, 15, 1000000, 65535, 1000.0, 1.5e-07, 0.5, 5.0, 10.5, 3735928559)
+
+return 123456789012345678901234567890
+#=> 123456789012345678901234567890
+
+return 0xffffffffffffffffffff
+#=> 1208925819614629174706175
+
+return (1234567.0, 1e6, 1500000.0, 123456789012345.0, 1e15, 1e16, 1.5e16, 123456789.123, 1e-4, 1e-5, 0.0001234)
+#=> (1234567.0, 1000000.0, 1500000.0, 123456789012345.0, 1000000000000000.0, 1e+16, 1.5e+16, 123456789.123, 0.0001, 1e-05, 0.0001234)
+
+return (0.1 + 0.2, 1e22, 1e100, -0.0, 5e-324, 1.7976931348623157e308, 100.0, 3.0)
+#=> (0.30000000000000004, 1e+22, 1e+100, -0.0, 5e-324, 1.7976931348623157e+308, 100.0, 3.0)
+
+return (float('inf'), float('-inf'), float('nan'), float(' 1.5 '), float('1e999'), float('1_000.5'), float('-.5'), float('Infinity'))
+#=> (inf, -inf, nan, 1.5, inf, 1000.5, -0.5, inf)
+
+return float('abc')
+#=> !ValueError
+
+return float('0x10')
+#=> !ValueError
+
+return float('1__0')
+#=> !ValueError
+
+return float('')
+#=> !ValueError
+
+x = float('nan')
+return (x == x, x != x, x < 1, x >= 1, 1 <= x, x in [x], [x] == [x], bool(x))
+#=> (False, True, False, False, False, True, True, True)
+
+return (str(2**64), repr(-2**64), '%s' % 2**64, f'{2**64}', bool(2**64), bool(0 * 2**64))
+#=> ('18446744073709551616', '-18446744073709551616', '18446744073709551616', '18446744073709551616', True, False)
+
+return json.dumps({'n': 2**64, 'f': 1e16, 'g': 1.0, 'h': 1e-7})
+#=> '{"n": 18446744073709551616, "f": 1e+16, "g": 1.0, "h": 1e-07}'
+
+return json.loads('[18446744073709551616, 1.0, 1e5, -0, -0.0, 12345678901234567890123]')
+#=> [18446744073709551616, 1.0, 100000.0, 0, -0.0, 12345678901234567890123]
+
+return json.dumps('😀 é \u007f \x01 \\ " /')
+#=> '"\\ud83d\\ude00 \\u00e9 \\u007f \\u0001 \\\\ \\" /"'
+
+return json.loads(json.dumps('😀 é 中'))
+#=> '😀 é 中'
+
+return json.dumps({1: 'a', 2.5: 'b', None: 'c', True: 'd'})
+#=> '{"1": "d", "2.5": "b", "null": "c"}'
+
+return json.dumps({(1, 2): 'a'})
+#=> !TypeError
+
+return json.dumps({'b': [1, 2], 'a': {}}, indent=2)
+#=> '{\n  "b": [\n    1,\n    2\n  ],\n  "a": {}\n}'
+
+return json.dumps({'b': 1, 'a': [1, {'c': 2}]}, sort_keys=True)
+#=> '{"a": [1, {"c": 2}], "b": 1}'
+
+return json.dumps([1, 2, {'a': 'b'}], separators=(',', ':'))
+#=> '[1,2,{"a":"b"}]'
+
+return json.dumps({'k': 'é中'}, ensure_ascii=False)
+#=> '{"k": "é中"}'
+
+return json.dumps([[], {}, [1]], indent=1)
+#=> '[\n [],\n {},\n [\n  1\n ]\n]'
+
+return json.dumps({1, 2})
+#=> !TypeError
+
+return json.dumps((1, 2, None, True))
+#=> '[1, 2, null, true]'
+
+return json.loads('{"a": 1} x')
+#=> !JSONDecodeError
+
+return json.loads('')
+#=> !JSONDecodeError
+
+return json.loads('{"a": }')
+#=> !JSONDecodeError
+
+return json.loads('[1, 2')
+#=> !JSONDecodeError
+
+return json.loads('{"a": {"b": [1, null, true, "x"]}, "a2": "\\u00e9\\ud83d\\ude00"}')
+#=> {'a': {'b': [1, None, True, 'x']}, 'a2': 'é😀'}
+
+return '\u4e2d\xe9\U0001F600\x41'
+#=> '中é😀A'
+
+return len('\xe9'), '\xe9' == 'é', '\u00e9'.upper()
+#=> (1, True, 'É')
+
+return ('\0' == chr(0), '\033[1m', '\101', '\07' == chr(7), len('\1234'))
+#=> (True, '\x1b[1m', 'A', True, 2)
+
+return ('\d+', '\w', 'a\.b', '\q')
+#=> ('\\d+', '\\w', 'a\\.b', '\\q')
+
+return re.findall('\d+', 'a12b345')
+#=> ['12', '345']
+
+return r'\d\n', len(r'\n'), r"a\"b", R'\x'
+#=> ('\\d\\n', 2, 'a\\"b', '\\x')
+
+return 'a\
+b'
+#=> 'ab'
+
+return ('it''s', "a" 'b' "c", 'a' f'{1}' 'b', f'{1}' f'{2}')
+#=> ('its', 'abc', 'a1b', '12')
+
+return ('tab\there', 'nl\nx', 'cr\r', 'bs\\', "q'", 'q"', 'q\'"', '\a\b\f\v')
+#=> ('tab\there', 'nl\nx', 'cr\r', 'bs\\', "q'", 'q"', 'q\'"', '\x07\x08\x0c\x0b')
+
+return repr('é中😀\x00\x1f\x7f\x80\xa0\xad\u200b\u2028')
+#=> "'é中😀\\x00\\x1f\\x7f\\x80\\xa0\\xad\\u200b\\u2028'"
+
+return ascii('é中😀a')
+#=> "'\\xe9\\u4e2d\\U0001f600a'"
+
+return '''a
+b''' + """c"d"""
+#=> 'a\nbc"d'
+
+return f'{3.14159:.2f}'
+#=> '3.14'
+
+return f'{5:03d} {42:>8} {1234567:,} {255:x} {255:#x} {255:08b} {-5:+d} {5:+d} {5: d}'
+#=> '005       42 1,234,567 ff 0xff 11111111 -5 +5  5'
+
+return f'{"ab":>5}|{"ab":<5}|{"ab":^5}|{"ab":*^7}|{"abcdef":.3}|{"ab":5}|{"ab":s}'
+#=> '   ab|ab   | ab  |**ab***|abc|ab   |ab'
+
+return f'{0.256:.1%} {1234.5:,.2f} {1e10:g} {1.5:e} {1.5:E} {123456789:.3e} {0.00001:g} {1234567.0:g} {100.0:g}'
+#=> '25.6% 1,234.50 1e+10 1.500000e+00 1.500000E+00 1.235e+08 1e-05 1.23457e+06 100'
+
+return f'{12345.678:_.1f} {1234567:_} {0xdeadbeef:_x} {0b10101010:_b} {1234567:_d}'
+#=> '12_345.7 1_234_567 dead_beef 1010_1010 1_234_567'
+
+return f'{5!r:>5}|{"a"!r:>5}|{"é"!a}|{"x"!s:4}|'
+#=> "    5|  'a'|'\\xe9'|x   |"
+
+w = 10
+p = 3
+return f'{3.14159:{w}.{p}f}|{"x":>{w}}|{7:0{w}d}'
+#=> '     3.142|         x|0000000007'
+
+x = 5
+y = 'a'
+return f'{x=} {y=} {x + 1 = } {x=:>4} {y=!s} {x=:03d}'
+#=> "x=5 y='a' x + 1 = 6 x=   5 y=a x=005"
+
+return f'{"abcd"[1:3]} {[1, 2, 3][-1]} {({"a": 1})["a"]} {(lambda v: v * 2)(4)}'
+#=> 'bc 3 1 8'
+
+return f"{'x' if 1 != 2 else 'y'} {1 == 1} {3 >= 2} {'a:b'} {'}'}"
+#=> 'x True True a:b }'
+
+return f'{{}} {{{1}}} {1}}}'
+#=> '{} {1} 1}'
+
+return f"{'a':'>4}|{7:}<4}"
+#=> !SyntaxError
+
+return f'{1:{">"}{4}}'
+#=> '   1'
+
+return f"{', '.join(str(i) for i in range(3))}"
+#=> '0, 1, 2'
+
+return f'{True} {None} {[1, "a"]} {(1,)} {True:d} {True:>6} {1.0} {2**64:,}'
+#=> "True None [1, 'a'] (1,) 1      1 1.0 18,446,744,073,709,551,616"
+
+return f'{-3.7:08.2f} {3.7:+08.2f} {-42:=6d} {-42:=+6d} {42:<06d} {42:^6d} {-42:06}'
+#=> '-0003.70 +0003.70 -   42 -   42 420000   42   -00042'
+
+return f'{3.0:.0f} {2.5:.0f} {3.5:.0f} {0.125:.2f} {1e20:.0f} {1e-10:.3f} {5:.2f} {5:e}'
+#=> '3 2 4 0.12 100000000000000000000 0.000 5.00 5.000000e+00'
+
+return f'{float("inf"):f} {float("nan"):5} {float("-inf"):>6} {float("inf"):F} {float("nan"):+g} {float("inf"):05}'
+#=> 'inf   nan   -inf INF +nan 00inf'
+
+return f'{1234.5:n} {97:c} {8364:c} {255:X} {255:#X} {255:o} {255:#o} {5:#b} {255:#010x}'
+#=> '1234.5 a € FF 0XFF 377 0o377 0b101 0x000000ff'
+
+return f'{1.0:#g} {1.5:#.0f} {3.0:#.3g} {0.0001234:.2g} {1e16:g} {123456.0:g} {1234567.0:.10g}'
+#=> '1.00000 2. 3.00 0.00012 1e+16 123456 1234567'
+
+return (f'{1e16:}', f'{1.5:10}', f'{1.0:5}|', f'{1e16:<20}|', f'{0.1:.3}', f'{1234567.891:.3}', f'{1e16:,}', f'{12345678.0:,}')
+#=> ('1e+16', '       1.5', '  1.0|', '1e+16               |', '0.1', '1.23e+06', '1e+16', '12,345,678.0')
+
+return f'{5:zz}'
+#=> !ValueError
+
+return f'{5:.2d}'
+#=> !ValueError
+
+return f'{"a":d}'
+#=> !ValueError
+
+return f'{"a":+}'
+#=> !ValueError
+
+return f'{"a":=5}'
+#=> !ValueError
+
+return f'{"a":,}'
+#=> !ValueError
+
+return f'{5:,_}'
+#=> !ValueError
+
+return f'{5:,x}'
+#=> !ValueError
+
+return f'{5:s}'
+#=> !ValueError
+
+return f'{1.5:d}'
+#=> !ValueError
+
+return f'{None:5}'
+#=> !TypeError
+
+return f'{[1]:>5}'
+#=> !TypeError
+
+return f'{5:+c}'
+#=> !ValueError
+
+return f'{"a":.}'
+#=> !ValueError
+
+return (format(5, '03d'), format(3.14159, '.2f'), format('a', '>3'), format([1]), format(2**70, ',d'), format(5))
+#=> ('005', '3.14', '  a', '[1]', '1,180,591,620,717,411,303,424', '5')
+
+return format(255, '#_b'), format(1234567, '012,'), format(-1234567, '012,'), format(1234.5, '012,.1f'), format(12, '05,')
+#=> ('0b1111_1111', '0,001,234,567', '-001,234,567', '00,001,234.5', '0,012')
+
+return ('{} {}'.format(1, 'a'), '{1} {0}'.format(1, 2), '{a} {b!r}'.format(a=1, b='x'), '{:>5}|{:<5}|'.format('a', 'b'))
+#=> ('1 a', '2 1', "1 'x'", '    a|b    |')
+
+return ('{0[0]} {0[1]}'.format([1, 2]), '{d[key]}'.format(d={'key': 'v'}), '{:.2f}%'.format(12.345), '{{}}'.format(), '{0:{1}}'.format('a', 5))
+#=> ('1 2', 'v', '12.35%', '{}', 'a    ')
+
+return '{} {}'.format(1)
+#=> !IndexError
+
+return '{0} {}'.format(1, 2)
+#=> !ValueError
+
+return '{x}'.format(y=1)
+#=> !KeyError
+
+return '{'.format(1)
+#=> !ValueError
+
+return '}'.format(1)
+#=> !ValueError
+
+return '{!z}'.format(1)
+#=> !ValueError
+
+return '{:,} {:>10.3f} {:#x} {:%}'.format(1234567, 3.14159, 255, 0.5)
+#=> '1,234,567      3.142 0xff 50.000000%'
+
+return ('%d' % 5, '%5d|' % 42, '%-5d|' % 42, '%05d' % 42, '%+d' % 5, '%x' % 255, '%#x' % 255, '%o' % 8, '%X' % 255)
+#=> ('5', '   42|', '42   |', '00042', '+5', 'ff', '0xff', '10', 'FF')
+
+return ('%s and %s' % ('a', 1), '%r' % 'a', '%.2f' % 3.14159, '%5.1f|' % 2.25, '%e' % 12345.678, '%g' % 0.0001, '%%' % (), '100%% %s' % 'x')
+#=> ('a and 1', "'a'", '3.14', '  2.2|', '1.234568e+04', '0.0001', '%', '100% x')
+
+return ('%(a)s %(b)03d' % {'a': 1, 'b': 2}, '%*d' % (5, 42), '%.*f' % (2, 3.14159), '%c%c' % (65, 'b'), '%s' % [1, 2], '%.3s' % 'abcdef', '%i' % 3.7)
+#=> ('1 002', '   42', '3.14', 'Ab', '[1, 2]', 'abc', '3')
+
+return '%d' % 'a'
+#=> !TypeError
+
+return '%s %s' % 'a'
+#=> !TypeError
+
+return '%s' % ('a', 'b')
+#=> !TypeError
+
+return 'a' % 5
+#=> !TypeError
+
+return '%y' % 5
+#=> !ValueError
+
+return '%s' % (1,), '%s' % {'a': 1}, '%d%%' % 50
+#=> ('1', "{'a': 1}", '50%')
+
+return (bin(5), bin(-5), hex(255), hex(-255), oct(8), bin(0), hex(2**70), oct(-8))
+#=> ('0b101', '-0b101', '0xff', '-0xff', '0o10', '0b0', '0x400000000000000000', '-0o10')
+
+return hex(1.5)
+#=> !TypeError
+
+return 'é,x'.find(','), 'é,x'.index('x'), 'aéa'.rfind('a'), 'abc'.find('z'), 'abcabc'.find('c', 3), 'abcabc'.find('a', 1, 3), 'abc'.find('')
+#=> (1, 2, 2, -1, 5, -1, 0)
+
+return 'abc'.index('z')
+#=> !ValueError
+
+return ('abc.py'.endswith(('.py', '.js')), 'abc'.startswith(('x', 'a')), 'abc'.startswith('b', 1), 'abc'.endswith('b', 0, 2), 'abc'.startswith(''), 'abc'.startswith(()))
+#=> (True, True, True, True, True, False)
+
+return 'abc'.startswith(1)
+#=> !TypeError
+
+return ('a,b,c'.split(',', 1), 'a,b,c'.split(',', maxsplit=1), 'a,b,c'.rsplit(',', 1), 'a b  c'.split(None, 1), ' a b '.split(), ''.split(), ''.split(','), 'a  b'.split(' '))
+#=> (['a', 'b,c'], ['a', 'b,c'], ['a,b', 'c'], ['a', 'b  c'], ['a', 'b'], [], [''], ['a', '', 'b'])
+
+return 'abc'.split('')
+#=> !ValueError
+
+return 'a,b'.split(5)
+#=> !TypeError
+
+return ('a\nb\r\nc\rd'.splitlines(), 'a\n'.splitlines(), 'a\n\nb'.splitlines(True), ''.splitlines(), 'a\x0bb\x0cc\x1cd\x85e\u2028f'.splitlines())
+#=> (['a', 'b', 'c', 'd'], ['a'], ['a\n', '\n', 'b'], [], ['a', 'b', 'c', 'd', 'e', 'f'])
+
+return ('a=b=c'.partition('='), 'a=b=c'.rpartition('='), 'abc'.partition('='), 'abc'.rpartition('='))
+#=> (('a', '=', 'b=c'), ('a=b', '=', 'c'), ('abc', '', ''), ('', '', 'abc'))
+
+return ('  a '.strip(), '  a '.lstrip(), '  a '.rstrip(), 'xxaxx'.strip('x'), 'abcab'.strip('ab'), '\u00a0a\u2003'.strip(), '\x1ca\x1f'.strip(), ' a '.strip(None))
+#=> ('a', 'a ', '  a', 'a', 'c', 'a', 'a', 'a')
+
+return ('hello world'.title(), "it's a".title(), 'hELLO'.capitalize(), 'aBc'.swapcase(), 'ß'.upper(), 'ÀÉ'.lower(), 'Straße'.casefold(), 'ΑΣ'.lower(), 'éa'.capitalize())
+#=> ('Hello World', "It'S A", 'Hello', 'AbC', 'SS', 'àé', 'strasse', 'ας', 'Éa')
+
+return ('5'.zfill(3), '-5'.zfill(4), '+5'.zfill(4), 'abc'.zfill(2), 'a'.ljust(3) + '|', 'a'.rjust(3), 'a'.center(4) + '|', 'ab'.center(5, '*'), 'a'.ljust(3, '-'), 'é'.rjust(3))
+#=> ('005', '-005', '+005', 'abc', 'a  |', '  a', ' a  |', '**ab*', 'a--', '  é')
+
+return ('12'.isdigit(), ''.isdigit(), 'a1'.isalnum(), 'ab'.isalpha(), ' \t'.isspace(), 'AB'.isupper(), 'ab'.islower(), 'Ab1'.isupper(), '1.5'.isdigit(), '١'.isdigit(), 'é'.isalpha(), 'a_b'.isidentifier())
+#=> (True, False, True, True, True, True, True, False, False, True, True, True)
+
+return ('foobar'.removeprefix('foo'), 'foobar'.removesuffix('bar'), 'foo'.removeprefix('x'), 'foo'.removesuffix(''))
+#=> ('bar', 'foo', 'foo', 'foo')
+
+return ('aaa'.replace('a', 'b', 2), 'abc'.replace('', '-'), 'aaa'.replace('a', 'b', 0), 'aaa'.replace('a', 'b', -1), 'abab'.count('ab'), 'aaaa'.count('aa'), 'abc'.count(''), 'banana'.count('a', 2))
+#=> ('bba', '-a-b-c-', 'aaa', 'bbb', 2, 2, 4, 2)
+
+return 'abc'.replace(1, 2)
+#=> !TypeError
+
+return 'a'.join(['x', 1])
+#=> !TypeError
+
+return '-'.join('abc'), ''.join([]), ', '.join({'a': 1, 'b': 2})
+#=> ('a-b-c', '', 'a, b')
+
+return 'a\tb'.expandtabs(4), 'a\tb'.expandtabs()
+#=> ('a   b', 'a       b')
+
+return ('abc'[1], 'abc'[-1], 'abc'[::-1], 'abc'[5:], 'éà中'[1], 'éà中'[::-1], 'abcdef'[::2], 'abcdef'[4:1:-1], 'abc'[-100:2], 'abc'[1:100])
+#=> ('b', 'c', 'cba', '', 'à', '中àé', 'ace', 'edc', 'ab', 'bc')
+
+return 'abc'[5]
+#=> !IndexError
+
+return 'abc'['a']
+#=> !TypeError
+
+return 'abc'[1.0]
+#=> !TypeError
+
+return ('ab' * 3, 3 * 'ab', 'ab' * 0, 'ab' * -1, 'ab' * True, [0] * 3, 2 * [1, 2], (1,) * 2, 2 * (1, 2))
+#=> ('ababab', 'ababab', '', '', 'ab', [0, 0, 0], [1, 2, 1, 2], (1, 1), (1, 2, 1, 2))
+
+return 'ab' * 2.5
+#=> !TypeError
+
+return 'ab' * 2.0
+#=> !TypeError
+
+return [1] * 1.5
+#=> !TypeError
+
+return 'a' + 1
+#=> !TypeError
+
+return 1 + 'a'
+#=> !TypeError
+
+return [1] + (2,)
+#=> !TypeError
+
+return 'a' - 'b'
+#=> !TypeError
+
+return ('a' < 'b', 'a' < 'B', 'abc' < 'abd', 'é' > 'z', '' < 'a', 'a' in 'abc', 'bc' in 'abc', '' in 'abc', 'x' not in 'abc')
+#=> (True, False, True, True, True, True, True, True, True)
+
+return 1 in 'abc'
+#=> !TypeError
+
+return 'a' < 1
+#=> !TypeError
+
+return [1, 2] < [1, 3], [1] < [1, 0], (1, 2) == (1, 2), [1, 'a'] < [2, 0], [None, 1] < [None, 2], [1, 2] <= [1, 2]
+#=> (True, True, True, True, True, True)
+
+return [1, 'a'] < [1, 2]
+#=> !TypeError
+
+return None < 1
+#=> !TypeError
+
+return sorted([1, 'a'])
+#=> !TypeError
+
+return sorted([None, 1])
+#=> !TypeError
+
+return min([1, 'a'])
+#=> !TypeError
+
+return (sorted('banana'), sorted([3, 1, 2], reverse=True), sorted({'b': 1, 'a': 2}), sorted(['b', 'A', 'c'], key=str.lower), sorted([(1, 'b'), (1, 'a')]))
+#=> (['a', 'a', 'a', 'b', 'n', 'n'], [3, 2, 1], ['a', 'b'], ['A', 'b', 'c'], [(1, 'a'), (1, 'b')])
+
+return sorted([('a', 2), ('b', 1), ('c', 2)], key=lambda t: t[1], reverse=True)
+#=> [('a', 2), ('c', 2), ('b', 1)]
+
+return sorted([1, 2], foo=1)
+#=> !TypeError
+
+return (max([1, 5, 3]), min('hello'), max('a', 'abc', key=len), max([], default=0), min(3, 1, 2), max([1, 2], [1, 3]), min([(2, 'a'), (1, 'b')]))
+#=> (5, 'e', 'abc', 0, 1, [1, 3], (1, 'b'))
+
+return max([])
+#=> !ValueError
+
+return max(1)
+#=> !TypeError
+
+return max(1, 2, foo=3)
+#=> !TypeError
+
+return (sum([1, 2.5]), sum([]), sum([1, 2], 10), sum([[1], [2]], []), sum(range(101)), sum([True, True]), sum([1, 2], start=5), sum([0.1] * 3))
+#=> (3.5, 0, 13, [1, 2], 5050, 2, 8, 0.30000000000000004)
+
+return sum(['a', 'b'])
+#=> !TypeError
+
+return sum(['a'], '')
+#=> !TypeError
+
+return list(enumerate('ab', 1)), list(enumerate('ab', start=5))
+#=> ([(1, 'a'), (2, 'b')], [(5, 'a'), (6, 'b')])
+
+return list(zip([1, 2, 3], 'ab')), list(zip()), list(zip([1])), dict(zip('ab', [1, 2]))
+#=> ([(1, 'a'), (2, 'b')], [], [(1,)], {'a': 1, 'b': 2})
+
+return (list(range(5)), list(range(2, 5)), list(range(10, 0, -3)), len(range(0, 10, 3)), range(10)[3], range(10)[-1], range(5), range(1, 10, 2), 3 in range(5), 5 in range(0, 10, 2), 1.5 in range(3), 2.0 in range(3), 'a' in range(3))
+#=> ([0, 1, 2, 3, 4], [2, 3, 4], [10, 7, 4, 1], 4, 3, 9, range(0, 5), range(1, 10, 2), True, False, False, True, False)
+
+return (range(3) == range(0, 3), range(0) == range(5, 5), bool(range(0)), bool(range(1)), list(reversed(range(5))))
+#=> (True, True, False, True, [4, 3, 2, 1, 0])
+
+return range(1.5)
+#=> !TypeError
+
+return range(0, 10, 0)
+#=> !ValueError
+
+return len(range(-2**62, 2**62))
+#=> !OverflowError
+
+return len(range(-2**62, 2**62 - 1)), list(range(2**63 - 3, 2**63 - 1)), list(range(2**63 - 4, 2**63 - 1, 2)), range(0, 2**63 - 1, 2**62)[1]
+#=> (9223372036854775807, [9223372036854775805, 9223372036854775806], [9223372036854775804, 9223372036854775806], 4611686018427387904)
+
+return list(map(str, [1, 2])), list(map(lambda a, b: a + b, [1, 2], [3, 4])), list(filter(lambda x: x > 1, [1, 2, 3])), list(map(int, '123')), list(map(len, ['a', 'bb']))
+#=> (['1', '2'], [4, 6], [2, 3], [1, 2, 3], [1, 2])
+
+return (any([]), all([]), any([0, 1]), all([1, 0]), any(x > 2 for x in [1, 2, 3]), all(x for x in 'ab'))
+#=> (False, True, True, False, True, True)
+
+return next(x for x in [1, 2, 3] if x > 1), next(iter([]), 'none'), next((x for x in [] if x), None)
+#=> (2, 'none', None)
+
+return next(iter([]))
+#=> !RuntimeError
+
+it = iter([1, 2, 3])
+a = next(it)
+return a, list(it), list(it)
+#=> (1, [2, 3], [])
+
+g = (x * 2 for x in range(3))
+return list(g), list(g)
+#=> ([0, 2, 4], [])
+
+return next([1])
+#=> !TypeError
+
+return len(5)
+#=> !TypeError
+
+return (len('é中😀'), len([1, [2, 3]]), len({}), len({1, 2}), len((1,)), len({'a': 1}.keys()))
+#=> (3, 2, 0, 2, 1, 1)
+
+return (bool([]), bool([0]), bool(''), bool(' '), bool({}), bool(0.0), bool(None), bool(()), bool(set()), bool(-1))
+#=> (False, True, False, True, False, False, False, False, False, True)
+
+return (chr(97), chr(8364), ord('€'), ord('😀'), chr(128512))
+#=> ('a', '€', 8364, 128512, '😀')
+
+return chr(-1)
+#=> !ValueError
+
+return chr(1.5)
+#=> !TypeError
+
+return ord('ab')
+#=> !TypeError
+
+return (list('abc'), list({'a': 1}), list((1, 2)), tuple([1, 2]), tuple('ab'), list(), tuple(), dict(), set([1, 1, 2]) == {1, 2}, frozenset([1]))
+#=> (['a', 'b', 'c'], ['a'], [1, 2], (1, 2), ('a', 'b'), [], (), {}, True, frozenset({1}))
+
+return list(5)
+#=> !TypeError
+
+return (dict(a=1, b=2), dict([('a', 1), ['b', 2]]), dict({'a': 1}, b=2), dict([(1, 2)], x=3), dict({'z': 1, 'a': 2}))
+#=> ({'a': 1, 'b': 2}, {'a': 1, 'b': 2}, {'a': 1, 'b': 2}, {1: 2, 'x': 3}, {'z': 1, 'a': 2})
+
+return dict(b=1, a=2, d=3, c=4, z=5, y=6)
+#=> {'b': 1, 'a': 2, 'd': 3, 'c': 4, 'z': 5, 'y': 6}
+
+return dict([1, 2])
+#=> !TypeError
+
+return dict([(1, 2, 3)])
+#=> !ValueError
+
+return {[1]: 2}
+#=> !TypeError
+
+return {{}: 1}
+#=> !TypeError
+
+return {(1, [2]): 1}
+#=> !TypeError
+
+return {[1, 2]}
+#=> !TypeError
+
+return {('a,s:b',): 1}.get(('a', 'b')), len({('a', 'b,s:c'), ('a,s:b', 'c')})
+#=> (None, 2)
+
+return {(1, 2): 'x'}[(1, 2)], {(1, 2): 'x'}[1, 2], {None: 1}[None], {frozenset([1, 2]): 1}[frozenset([2, 1])]
+#=> ('x', 'x', 1, 1)
+
+return {'a': 1}['b']
+#=> !KeyError
+
+return {'a': 1}.a
+#=> !AttributeError
+
+return ({'a': 1}.get('b'), {'a': 1}.get('a', 5), {'a': 1}.get('b', 5), 'a' in {'a': 1}, 1 in {'a': 1}, {'a': 1} == {'a': 1.0}, {'a': 1, 'b': 2} == {'b': 2, 'a': 1})
+#=> (None, 1, 5, True, False, True, True)
+
+d = {'a': 1}
+d.update({'b': 2}, c=3)
+d.update([('d', 4)])
+return d, d.pop('a'), d.pop('zz', None), d, d.setdefault('x', []), d.setdefault('b', 9), d
+#=> ({'b': 2, 'c': 3, 'd': 4, 'x': []}, 1, None, {'b': 2, 'c': 3, 'd': 4, 'x': []}, [], 2, {'b': 2, 'c': 3, 'd': 4, 'x': []})
+
+d = {'a': 1, 'b': 2}
+return d.popitem(), d, d.copy(), d.clear(), d
+#=> (('b', 2), {}, {'a': 1}, None, {})
+
+return {}.pop('a')
+#=> !KeyError
+
+return {}.popitem()
+#=> !KeyError
+
+d = {'a': 1, 'b': 2}
+return d.keys(), d.values(), d.items(), list(d.items())[0], sorted(d.keys()), 'a' in d.keys(), 1 in d.values(), ('a', 1) in d.items(), len(d.items())
+#=> (dict_keys(['a', 'b']), dict_values([1, 2]), dict_items([('a', 1), ('b', 2)]), ('a', 1), ['a', 'b'], True, True, True, 2)
+
+d = {'a': 1}
+ks = d.keys()
+d['b'] = 2
+return list(ks), len(ks)
+#=> (['a', 'b'], 2)
+
+return sorted({'a': 1, 'b': 2}.keys() & {'b', 'c'}), sorted({'a': 1}.keys() | {'b'}), sorted({'a': 1, 'b': 1}.keys() - {'a'}), {'a': 1}.keys() == {'a'}
+#=> (['b'], ['a', 'b'], ['b'], True)
+
+return {'a': 1}.keys()[0]
+#=> !TypeError
+
+return dict.fromkeys(['a', 'b'], 0), dict.fromkeys('ab')
+#=> ({'a': 0, 'b': 0}, {'a': None, 'b': None})
+
+return {'a': 1} | {'b': 2, 'a': 3}
+#=> {'a': 3, 'b': 2}
+
+d = {'a': 1}
+for k in d:
+    d[k + 'x'] = 1
+return d
+#=> !RuntimeError
+
+s = {1, 2}
+for k in s:
+    s.add(k + 10)
+return s
+#=> !RuntimeError
+
+d = {i: i for i in range(5)}
+for k in list(d):
+    if k % 2:
+        d.pop(k)
+d[1] = 'again'
+return d, list(d.items())[-1]
+#=> ({0: 0, 2: 2, 4: 4, 1: 'again'}, (1, 'again'))
+
+s = {3, 1, 2}
+s.add(1)
+s.discard(9)
+s.remove(3)
+return sorted(s), 1 in s, 3 in s, len(s)
+#=> ([1, 2], True, False, 2)
+
+return {1}.remove(2)
+#=> !KeyError
+
+a = {1, 2, 3}
+b = {2, 3, 4}
+return sorted(a | b), sorted(a & b), sorted(a - b), sorted(a ^ b), a <= b, {2} < a, {1, 2, 3} == a, a >= {1}, a.isdisjoint({9}), a > a
+#=> ([1, 2, 3, 4], [2, 3], [1], [1, 4], False, True, True, True, True, False)
+
+a = {1, 2, 3}
+return sorted(a.union([4], [5])), sorted(a.intersection([1, 2])), sorted(a.difference([1])), sorted(a.symmetric_difference([1, 9])), a.issubset([1, 2, 3, 4]), a.issuperset([1])
+#=> ([1, 2, 3, 4, 5], [1, 2], [2, 3], [2, 3, 9], True, True)
+
+a = {1}
+a |= {2}
+a.update([3], [4])
+b = a
+b -= {1}
+return sorted(a), sorted(b), a is b
+#=> ([2, 3, 4], [2, 3, 4], True)
+
+return {1} | [2]
+#=> !TypeError
+
+return {1} + {2}
+#=> !TypeError
+
+return frozenset([1, 2]) == {1, 2}, frozenset([1]) | {2} == {1, 2}, repr(frozenset())
+#=> (True, True, 'frozenset()')
+
+return frozenset([1]).add(2)
+#=> !AttributeError
+
+xs = [3, 1, 2]
+xs.sort()
+xs.append(4)
+xs.insert(0, 0)
+xs.insert(-1, 9)
+xs.extend((5, 6))
+return xs, xs.pop(), xs.pop(0), xs, xs.index(9), xs.count(1), xs.remove(9), xs, xs.reverse(), xs, xs.copy(), xs.clear(), xs
+#=> ([], 6, 0, [], 3, 1, None, [], None, [], [5, 4, 3, 2, 1], None, [])
+
+return [1].index(5)
+#=> !ValueError
+
+return [1].remove(5)
+#=> !ValueError
+
+return [].pop()
+#=> !IndexError
+
+return [1].pop(5)
+#=> !IndexError
+
+return [1].append(1, 2)
+#=> !TypeError
+
+return [1].append()
+#=> !TypeError
+
+xs = [1, 2, 3, 4, 5]
+return xs[1:3], xs[::-1], xs[-2:], xs[:-1], xs[10:], xs[3:1], xs[::2], xs[-1:-4:-1], xs[slice(1, 3)], xs[2:2]
+#=> ([2, 3], [5, 4, 3, 2, 1], [4, 5], [1, 2, 3, 4], [], [], [1, 3, 5], [5, 4, 3], [2, 3], [])
+
+xs = [1, 2, 3, 4, 5]
+xs[1:3] = [9]
+xs[0] = 'a'
+xs[-1] = 'z'
+xs[len(xs):] = [7, 8]
+xs[1:1] = [0, 0]
+xs[::2] = [5, 5, 5, 5]
+return xs
+#=> [5, 0, 5, 9, 5, 'z', 5, 8]
+
+xs = [1, 2, 3]
+xs[::2] = [1]
+return xs
+#=> !ValueError
+
+return [1, 2, 3][1.5]
+#=> !TypeError
+
+return [1, 2, 3][3]
+#=> !IndexError
+
+return [1][2**70]
+#=> !IndexError
+
+return [1, 2, 3][:2**70], [1, 2, 3][-2**70:], 'abc'[::2**70]
+#=> ([1, 2, 3], [1, 2, 3], 'a')
+
+return [1, 2, 3]['a']
+#=> !TypeError
+
+return (1, 2)[5]
+#=> !IndexError
+
+t = (1, 2)
+t[0] = 5
+return t
+#=> !TypeError
+
+s = 'abc'
+s[0] = 'x'
+return s
+#=> !TypeError
+
+xs = [1]
+ys = xs
+xs += (2,)
+xs += 'ab'
+ys *= 2
+return xs, ys, xs is ys
+#=> ([1, 2, 'a', 'b', 1, 2, 'a', 'b'], [1, 2, 'a', 'b', 1, 2, 'a', 'b'], True)
+
+xs = [1, 2, 3]
+for x in xs:
+    if x == 1:
+        xs.append(9)
+return xs
+#=> [1, 2, 3, 9]
+
+xs = [1, 2, 3, 4]
+for x in xs:
+    if x == 2:
+        xs.remove(x)
+return xs
+#=> [1, 3, 4]
+
+xs = [[0] * 2] * 2
+xs[0][0] = 5
+return xs
+#=> [[5, 0], [5, 0]]
+
+a = [1]
+a.append(a)
+return str(a), a == a
+#=> ('[1, [...]]', True)
+
+d = {}
+d['d'] = d
+return str(d)
+#=> "{'d': {...}}"
+
+a = []
+a.append(a)
+return json.dumps(a)
+#=> !ValueError
+
+a = []
+for i in range(5000):
+    a = [a]
+return str(a)
+#=> !RecursionError
+
+a, b = 1, 2
+a, b = b, a
+(c, d), e = [3, 4], 5
+[f, g] = 'xy'
+x = y = [1]
+y.append(2)
+return a, b, c, d, e, f, g, x
+#=> (2, 1, 3, 4, 5, 'x', 'y', [1, 2])
+
+a, b = 1
+#=> !TypeError
+
+a, b = [1, 2, 3]
+#=> !ValueError
+
+a, b, c = 'ab'
+#=> !ValueError
+
+x = 1
+x += 2
+x *= 5
+x -= 1
+x //= 2
+x **= 2
+x %= 10
+x <<= 3
+x |= 1
+x ^= 3
+x &= 0xfe
+x >>= 1
+x /= 4
+return x
+#=> 9.25
+
+calls = []
+def f():
+    calls.append(1)
+    return 0
+xs = [1, 2]
+xs[f()] += 5
+return xs, len(calls)
+#=> ([6, 2], 1)
+
+return 1 if [] else 2, 0 or 'a', 1 and 0, None or 0, not [], not not 1, 1 < 2 < 3, 1 < 3 < 2, 1 == 1 != 2
+#=> (2, 'a', 0, 0, True, True, True, False, True)
+
+return 1 is 1, None is None, None is not None, [] is [], 'a' is not None
+#=> (True, True, False, False, True)
+
+if False: a = 1; b = 2
+return 'b' if 'b' == 'a' else 'ok'
+#=> 'ok'
+
+b = 0
+if False: a = 1; b = 2
+return b
+#=> 0
+
+if True: a = 1; b = 2
+else: a = 5
+return a, b
+#=> (1, 2)
+
+for i in range(3): x = i; y = i * 2
+return x, y
+#=> (2, 4)
+
+x = 3
+while x: x -= 1
+else: x = 'done'
+return x
+#=> 'done'
+
+for i in range(3):
+    if i == 5:
+        break
+else:
+    return 'no break'
+return 'break'
+#=> 'no break'
+
+for i in range(3):
+    pass
+return i
+#=> 2
+
+r = []
+for i, (a, b) in enumerate([(1, 2), (3, 4)]):
+    r.append((i, a, b))
+return r
+#=> [(0, 1, 2), (1, 3, 4)]
+
+total = 0
+def add(n):
+    total += n
+add(5)
+return total
+#=> !UnboundLocalError
+
+x = 1
+def f():
+    y = x
+    x = 2
+    return y
+return f()
+#=> !UnboundLocalError
+
+x = 1
+def f():
+    x = 2
+    return x
+return f(), x
+#=> (2, 1)
+
+def f(a, b=2, c=3):
+    return a, b, c
+return f(1), f(1, c=5), f(b=1, a=0), f(1, 2, 3)
+#=> ((1, 2, 3), (1, 2, 5), (0, 1, 3), (1, 2, 3))
+
+def f(a, b=2):
+    return a
+return f()
+#=> !TypeError
+
+def f(a):
+    return a
+return f(1, 2)
+#=> !TypeError
+
+def f(a):
+    return a
+return f(b=1)
+#=> !TypeError
+
+def f(a):
+    return a
+return f(1, a=2)
+#=> !TypeError
+
+def f(xs=[]):
+    xs.append(1)
+    return len(xs)
+return f(), f(), f([])
+#=> (1, 2, 1)
+
+def f():
+    pass
+return f()
+#=> None
+
+def outer():
+    n = [0]
+    def inner():
+        n[0] += 1
+        return n[0]
+    return inner
+g = outer()
+g()
+return g()
+#=> 2
+
+fs = [lambda: i for i in range(3)]
+return [f() for f in fs]
+#=> [2, 2, 2]
+
+fs = [lambda i=i: i for i in range(3)]
+return [f() for f in fs]
+#=> [0, 1, 2]
+
+def fact(n):
+    return 1 if n < 2 else n * fact(n - 1)
+return fact(25), fact(30)
+#=> (15511210043330985984000000, 265252859812191058636308480000000)
+
+def fib(n):
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+return fib(15)
+#=> 610
+
+def f(n):
+    return f(n + 1)
+return f(0)
+#=> !RecursionError
+
+def f(n):
+    return f(n + 1)
+try:
+    f(0)
+except RecursionError as e:
+    return 'caught ' + str(isinstance(e, RuntimeError))
+#=> 'caught True'
+
+h = 5381
+for c in 'hello world!':
+    h = h * 33 + ord(c)
+return h, h & 0xffffffff
+#=> (8980329717626164666626, 3750420738)
+
+x = 1
+for i in range(1, 26):
+    x *= i
+return x
+#=> 15511210043330985984000000
+
+return [x for x in range(10) if x % 2 if x > 3], [y for x in [[1, 2], [3]] for y in x], {x % 3 for x in range(9)} == {0, 1, 2}, {k: v for k, v in [('a', 1)]}, [(x, y) for x in range(2) for y in range(x)]
+#=> ([5, 7, 9], [1, 2, 3], True, {'a': 1}, [(1, 0)])
+
+x = 'outer'
+[x for x in range(3)]
+return x
+#=> 'outer'
+
+log = []
+def f(x):
+    log.append(x)
+    return x > 0
+any(f(x) for x in [0, 1, 2])
+return log
+#=> [0, 1]
+
+g = (1 // x for x in [1, 0])
+a = next(g)
+return a
+#=> 1
+
+try:
+    1 / 0
+except ZeroDivisionError as e:
+    return str(e), repr(e), type(e) is ZeroDivisionError
+#=> ('division by zero', "ZeroDivisionError('division by zero')", True)
+
+try:
+    {}['k']
+except KeyError as e:
+    return str(e), repr(e), e.args
+#=> ("'k'", "KeyError('k')", ('k',))
+
+try:
+    raise KeyError('k')
+except LookupError as e:
+    return str(e), repr(e), e.args
+#=> ("'k'", "KeyError('k')", ('k',))
+
+try:
+    raise ValueError('a', 1)
+except ValueError as e:
+    return str(e), repr(e), e.args
+#=> ("('a', 1)", "ValueError('a', 1)", ('a', 1))
+
+try:
+    raise ValueError
+except Exception as e:
+    return str(e), repr(e), e.args
+#=> ('', 'ValueError()', ())
+
+try:
+    int('x')
+except (TypeError, ValueError) as e:
+    return 'caught'
+#=> 'caught'
+
+try:
+    int('x')
+except UndefinedName:
+    return 'caught'
+#=> !NameError
+
+try:
+    undefined_name
+except NameError:
+    return 'caught'
+#=> 'caught'
+
+try:
+    'a'.nope
+except AttributeError:
+    return 'caught'
+#=> 'caught'
+
+try:
+    10.0 ** 400
+except OverflowError:
+    return 'overflow'
+#=> 'overflow'
+
+try:
+    10.0 ** 400
+except ArithmeticError:
+    return 'arithmetic'
+#=> 'arithmetic'
+
+try:
+    raise NotImplementedError('x')
+except RuntimeError as e:
+    return str(e)
+#=> 'x'
+
+try:
+    json.loads('{')
+except json.JSONDecodeError as e:
+    return isinstance(e, ValueError)
+#=> True
+
+try:
+    re.compile('(')
+except re.error as e:
+    return 'bad pattern'
+#=> 'bad pattern'
+
+def f():
+    try:
+        return 'try'
+    finally:
+        log.append('finally')
+log = []
+return f(), log
+#=> ('try', ['finally'])
+
+try:
+    try:
+        raise ValueError('a')
+    finally:
+        x = 1
+except ValueError:
+    return x
+#=> 1
+
+try:
+    try:
+        raise ValueError('a')
+    except ValueError:
+        raise
+except ValueError as e:
+    return 'reraised ' + str(e)
+#=> 'reraised a'
+
+try:
+    raise ValueError('a')
+except ValueError as e:
+    pass
+return e
+#=> !UnboundLocalError
+
+try:
+    raise ValueError('a') from None
+except ValueError as e:
+    return str(e)
+#=> 'a'
+
+try:
+    assert 1 == 2, 'msg'
+except AssertionError as e:
+    return str(e)
+#=> 'msg'
+
+assert False
+#=> !AssertionError
+
+raise ValueError('x')
+#=> !ValueError
+
+raise 5
+#=> !TypeError
+
+raise
+#=> !RuntimeError
+
+return undefined
+#=> !NameError
+
+for i in range(3):
+    try:
+        if i == 1:
+            continue
+        if i == 2:
+            break
+    finally:
+        last = i
+return last
+#=> 2
+
+return re.search(r'(\d+)-(\d+)', 'a 12-34').groups(), re.search('x', 'abc'), re.match('b', 'abc'), re.match('a', 'abc').group()
+#=> (('12', '34'), None, None, 'a')
+
+return re.fullmatch('a|ab', 'ab').group(), re.fullmatch('a', 'ab'), re.fullmatch('a+?', 'aaa').group(), re.match('a|ab', 'ab').group()
+#=> ('ab', None, 'aaa', 'a')
+
+return re.search('ABC', 'xabc', re.IGNORECASE).group(), re.search('ABC', 'xabc', re.I).span(), re.findall('^a', 'a\na', re.M), re.search('a.b', 'a\nb', flags=re.S).group(), re.findall('A', 'aA', re.I | re.M)
+#=> ('abc', (1, 4), ['a', 'a'], 'a\nb', ['a', 'A'])
+
+return re.compile('ab', re.I).findall('abAB'), re.compile(r'\d').sub('#', 'a1b2'), re.compile('a').search('ba').start(), re.compile('x').pattern
+#=> (['ab', 'AB'], 'a#b#', 1, 'x')
+
+return re.sub('a', 'b', 'aaa', 1), re.sub('a', 'b', 'aaa', count=2), re.sub('A', 'b', 'aaa', flags=re.I), re.sub('(a)(b)?', r'[\1\2]', 'aab'), re.sub(r'(?P<x>a)', r'<\g<x>\g<1>\g<0>>', 'a')
+#=> ('baa', 'bba', 'bbb', '[a][ab]', '<aaa>')
+
+return re.sub('a', r'\n', 'bab'), re.sub('a', r'\\', 'a'), re.sub('(a)', r'\g<1>0', 'a'), re.sub('a', '$1', 'a'), re.subn('a', 'b', 'aa')
+#=> ('b\nb', '\\', 'a0', '$1', ('bb', 2))
+
+return re.sub('a', lambda m: m.group().upper() + str(m.start()), 'banana')
+#=> 'bA1nA3nA5'
+
+return re.sub('a', lambda m: 1 / 0, 'a')
+#=> !ZeroDivisionError
+
+return re.sub('a', lambda m: 5, 'a')
+#=> !TypeError
+
+return re.sub('a', r'\q', 'a')
+#=> !error
+
+return re.sub('a', r'\2', 'a')
+#=> !error
+
+return re.split(r'\s*,\s*', 'a , b,c'), re.split('(,)', 'a,b'), re.split(',', 'a,b,c', 1), re.split(',', 'a,b,c', maxsplit=1), re.split('x*', 'axbc'), re.split('(a)|b', 'xay b')
+#=> (['a', 'b', 'c'], ['a', ',', 'b'], ['a', 'b,c'], ['a', 'b,c'], ['', 'a', '', 'b', 'c', ''], ['x', 'a', 'y ', None, ''])
+
+return re.findall(r'\d*', 'a12b'), re.sub('x*', '-', 'abxd'), re.findall('(a)(b)?', 'aab'), re.findall('a|', 'ba'), re.findall('', 'ab')
+#=> (['', '12', '', ''], '-a-b--d-', [('a', ''), ('a', 'b')], ['', 'a', ''], ['', '', ''])
+
+return re.findall(r'\w+', 'héllo wörld_1 中文'), re.findall(r'\W+', 'é-é'), re.findall(r'[\w-]+', 'é-b c'), re.findall(r'\d+', '1٢3'), re.findall(r'\s', 'a\u00a0b\x1c'), re.sub(r'[^\w\s]', '', 'é!中?')
+#=> (['héllo', 'wörld_1', '中文'], ['-'], ['é-b', 'c'], ['1٢3'], ['\xa0', '\x1c'], 'é中')
+
+return re.search(r'foo$', 'foo\n'), bool(re.search(r'\d+$', 'n 42\n')), re.findall(r'(\w+)$', 'a\nb\n'), re.sub(r'\s*$', '|', 'a\n'), re.search(r'foo\Z', 'foo\n'), re.findall('$', 'a\n')
+#=> (<re.Match object; span=(0, 3), match='foo'>, True, ['b'], 'a||', None, ['', ''])
+
+return re.findall('a{,2}', 'aaa'), re.findall('a{2,}', 'aaa'), re.findall('x{a}', 'x{a}'), re.search('[]a]+', 'x]a').group(), re.search('[^]]', ']b').group()
+#=> (['aa', 'a', ''], ['aaa'], ['x{a}'], ']a', 'b')
+
+return [m.group() for m in re.finditer(r'\d', 'a1b2')], [(m.start(), m.end()) for m in re.finditer('é', 'éaé')]
+#=> (['1', '2'], [(0, 1), (2, 3)])
+
+m = re.search(r'(?P<year>\d{4})-(?P<mon>\d\d)?', 'x 2024-')
+return m.group('year'), m['year'], m[1], m.groupdict(), m.group(1, 'mon'), m.groups('d'), m.span('year'), m.start(2), m.end(1)
+#=> ('2024', '2024', '2024', {'year': '2024', 'mon': None}, ('2024', None), ('2024', 'd'), (2, 6), -1, 6)
+
+return re.search('a', 'a').group(5)
+#=> !IndexError
+
+return re.search('(', 'a')
+#=> !error
+
+return re.escape('a.b/c d-e_f@g#h&i~j!k"l'), re.escape('é*\n'), re.findall(re.escape('a+b [x]'), 'a+b [x]')
+#=> ('a\\.b/c\\ d\\-e_f@g\\#h\\&i\\~j!k"l', 'é\\*\\\n', ['a+b [x]'])
+
+return isinstance(1, int), isinstance(True, int), isinstance(1, bool), isinstance(1.0, (int, float)), isinstance('a', str), isinstance([], list), isinstance({}, dict), isinstance(None, str), isinstance(2**70, int)
+#=> (True, True, False, True, True, True, True, False, True)
+
+return isinstance(1, 5)
+#=> !TypeError
+
+return type(1) is int, type('a') == str, type([]) is list, type(1.5) == float, type(None) is None, type({}) in (dict, list)
+#=> (True, True, True, True, False, True)
+
+return len('abc', 1)
+#=> !TypeError
+
+return abs()
+#=> !TypeError
+
+return abs('a')
+#=> !TypeError
+
+return abs(-2.5), abs(True), abs(-0.0)
+#=> (2.5, 1, 0.0)
+
+return str(1, 2, 3)
+#=> !TypeError
+
+return int(x=5)
+#=> !TypeError
+
+return print(1, foo=2)
+#=> !TypeError
+
+return list(reversed([1, 2])), list(reversed('ab')), list(reversed((1, 2)))
+#=> ([2, 1], ['b', 'a'], [2, 1])
+
+return (lambda: 5)(), (lambda a, b=2: a + b)(1), (lambda x: x)(x=3)
+#=> (5, 3, 3)
+
+def f(a: int, b: str = 'x') -> str:
+    c: int = a
+    return b * c
+return f(2)
+#=> 'xx'
+
+async def f(x):
+    return x + 1
+return await f(1)
+#=> 2
+
+async def f():
+    return 1
+return (await f()) + (await f()) * 2
+#=> 3
+
+x = [1, 2,
+     3]
+y = (1 +
+     2)
+z = 1 + \
+    2
+return x, y, z
+#=> ([1, 2, 3], 3, 3)
+
+x = {'a': 1,  # comment
+     'b': 2}
+# another
+return x
+#=> {'a': 1, 'b': 2}
+
+return 1,
+#=> (1,)
+
+return ()
+#=> ()
+
+return [1, 2, 3,], (1, 2,), {1: 2,}, {1,}
+#=> ([1, 2, 3], (1, 2), {1: 2}, {1})
+
+return 08
+#=> !SyntaxError
+
+return 0b12
+#=> !SyntaxError
+
+return 1 2
+#=> !SyntaxError
+
+return x = 1
+#=> !SyntaxError
+
+return (1
+#=> !SyntaxError
+
+return [1
+#=> !SyntaxError
+
+return 'abc
+#=> !SyntaxError
+
+if True:
+return 1
+#=> !SyntaxError
+
+return else
+#=> !SyntaxError
+
+f() = 1
+#=> !SyntaxError
+
+return f'{'
+#=> !SyntaxError
+
+return f'{}'
+#=> !SyntaxError
+
+return f'{1!x}'
+#=> !SyntaxError
+
+return f'}'
+#=> !SyntaxError
+
+break
+#=> !SyntaxError
+
+return callable(len), callable(5)
+#=> (True, False)
+
+return 'a' 'b' * 2, -3 ** 2, not 1 == 2, 1 + 2 * 3 - 4 / 2, (1, 2) + (3,), 10 - 5 - 2, 2 * 3 % 4, 1 | 2 ^ 3 & 4, 1 << 2 + 1
+#=> ('abab', -9, True, 5.0, (1, 2, 3), 3, 2, 3, 8)
+
+s = 'abc'
+out = ''
+for i in range(len(s)):
+    out = s[i] + out
+return out
+#=> 'cba'
+
+words = 'the cat the dog'.split()
+counts = {}
+for w in words:
+    counts[w] = counts.get(w, 0) + 1
+return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+#=> [('the', 2), ('cat', 1), ('dog', 1)]
+
+rows = [{'n': 'a', 'v': 3}, {'n': 'b', 'v': 1}]
+return '\n'.join(f"{r['n']:<5}{r['v']:>3}" for r in sorted(rows, key=lambda r: r['v']))
+#=> 'b      1\na      3'
+
+text = 'def a():\n  pass\ndef b():\n  pass\n'
+return [(i + 1, l.strip()) for i, l in enumerate(text.splitlines()) if l.startswith('def')]
+#=> [(1, 'def a():'), (3, 'def b():')]
+
+return ''[::-1], ''[::2], 'a'[5:0:-1], 'ab'[::-5], [][::-1], ()[::-1]
+#=> ('', '', '', 'b', [], ())
+
+return [w[::-1] for w in 'a,,b'.split(',')]
+#=> ['a', '', 'b']
+
+xs = []
+xs[::-1] = []
+xs[::2] = ''
+return xs
+#=> []
+
+xs = [1, 2, 3]
+xs[3:0:2] = []
+xs[::5] = 'x'
+xs[5::-7] = 'y'
+return xs
+#=> ['x', 2, 'y']
+
+xs = [0]
+xs[::2] = [1, 2, 3]
+return xs
+#=> !ValueError
+
+xs = [1, 2, 3]
+xs[3:0:2] = ['x']
+return xs
+#=> !ValueError
+
+xs = []
+xs[::-1] = [1]
+return xs
+#=> !ValueError
+
+xs = [1, 2]
+xs[::1] = [3]
+xs[5:9:1] = [4, 5]
+return xs
+#=> [3, 4, 5]

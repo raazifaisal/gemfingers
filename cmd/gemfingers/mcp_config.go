@@ -1,0 +1,184 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"gemfingers/internal/config"
+	"gemfingers/internal/i18n"
+)
+
+type stdioStartupOptions struct {
+	Command        string
+	Workspace      string
+	HoldMs         int
+	AuditPath      string
+	DisableAudit   bool
+	DisableSandbox bool
+	SandboxMode    string
+	Yolo           bool
+	HideSecrets    bool
+	SandboxRO      []string
+}
+
+func resolvedBinaryPath() string {
+	exe, err := os.Executable()
+	if err != nil || strings.TrimSpace(exe) == "" {
+		return "gemfingers"
+	}
+	return filepath.Clean(exe)
+}
+
+func stdioMCPConfigJSON(opts stdioStartupOptions) string {
+	cmd := strings.TrimSpace(opts.Command)
+	if cmd == "" {
+		cmd = "gemfingers"
+	}
+	args := []string{"stdio", "--workspace", opts.Workspace}
+	if opts.HoldMs > 0 && opts.HoldMs != config.DefaultHold {
+		args = append(args, "--hold-ms", strconv.Itoa(opts.HoldMs))
+	}
+	defaultAudit := filepath.Join(config.Dir(), "audit.jsonl")
+	if opts.DisableAudit {
+		args = append(args, "--no-audit-log")
+	} else if opts.AuditPath != "" && opts.AuditPath != defaultAudit {
+		args = append(args, "--audit-log", opts.AuditPath)
+	}
+	if opts.DisableSandbox {
+		args = append(args, "--no-sandbox")
+	} else {
+		for _, ro := range opts.SandboxRO {
+			if strings.TrimSpace(ro) != "" {
+				args = append(args, "--sandbox-ro", ro)
+			}
+		}
+		if opts.HideSecrets {
+			args = append(args, "--sandbox-hide-secrets")
+		}
+	}
+	if opts.Yolo {
+		args = append(args, "--yolo")
+	}
+	payload := map[string]any{
+		"mcpServers": map[string]any{
+			"gemfingers": map[string]any{
+				"command": cmd,
+				"args":    args,
+			},
+		},
+	}
+	return marshalPrettyJSON(payload)
+}
+
+func httpMCPConfigJSON(mcpURL string) string {
+	payload := map[string]any{
+		"mcpServers": map[string]any{
+			"gemfingers": map[string]any{
+				"url": mcpURL,
+			},
+		},
+	}
+	return marshalPrettyJSON(payload)
+}
+
+func httpMCPConfigWithBearerJSON(mcpURL, bearerToken string) string {
+	if strings.TrimSpace(bearerToken) == "" {
+		return httpMCPConfigJSON(mcpURL)
+	}
+	payload := map[string]any{
+		"mcpServers": map[string]any{
+			"gemfingers": map[string]any{
+				"url": mcpURL,
+				"headers": map[string]any{
+					"Authorization": "Bearer " + bearerToken,
+				},
+			},
+		},
+	}
+	return marshalPrettyJSON(payload)
+}
+
+func formatStdioStartup(opts stdioStartupOptions) string {
+	auditLabel := opts.AuditPath
+	if auditLabel == "" {
+		auditLabel = "disabled"
+	}
+	mode := opts.SandboxMode
+	if mode == "" {
+		mode = "none"
+	}
+	var b strings.Builder
+	b.WriteString(i18n.T("cli.stdio_started", nil))
+	b.WriteByte('\n')
+	fmt.Fprintf(&b, "Workspace: %s\n", opts.Workspace)
+	fmt.Fprintf(&b, "Sandbox:   %s\n", mode)
+	if len(opts.SandboxRO) > 0 {
+		fmt.Fprintf(&b, "Sandbox RO: %s\n", strings.Join(opts.SandboxRO, ", "))
+	}
+	if opts.Yolo {
+		b.WriteString("Mode:      yolo (server approval step off; Gemini may still ask)\n")
+	}
+	b.WriteString(secretsStartupLine(mode, opts.HideSecrets))
+	fmt.Fprintf(&b, "Audit log: %s\n", auditLabel)
+	b.WriteString("MCP service config (mcpServers):\n")
+	b.WriteString(stdioMCPConfigJSON(opts))
+	return b.String()
+}
+
+func formatHTTPStartupConfig(workspace, sandboxMode, auditPath, mcpURL string, sandboxRO ...string) string {
+	return formatHTTPStartup(workspace, sandboxMode, auditPath, mcpURL, false, false, sandboxRO...)
+}
+
+func formatHTTPStartup(workspace, sandboxMode, auditPath, mcpURL string, yolo, hideSecrets bool, sandboxRO ...string) string {
+	return formatHTTPStartupFull(workspace, sandboxMode, auditPath, mcpURL, "", yolo, hideSecrets, sandboxRO...)
+}
+
+func formatHTTPStartupFull(workspace, sandboxMode, auditPath, mcpURL, bearerToken string, yolo, hideSecrets bool, sandboxRO ...string) string {
+	auditLabel := auditPath
+	if auditLabel == "" {
+		auditLabel = "disabled"
+	}
+	if sandboxMode == "" {
+		sandboxMode = "none"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Workspace: %s\n", workspace)
+	fmt.Fprintf(&b, "Sandbox:   %s\n", sandboxMode)
+	if len(sandboxRO) > 0 {
+		fmt.Fprintf(&b, "Sandbox RO: %s\n", strings.Join(sandboxRO, ", "))
+	}
+	if yolo {
+		b.WriteString("Mode:      yolo (server approval step off; Gemini may still ask)\n")
+	}
+	b.WriteString(secretsStartupLine(sandboxMode, hideSecrets))
+	fmt.Fprintf(&b, "Audit log: %s\n", auditLabel)
+	b.WriteString("MCP service config (mcpServers):\n")
+	b.WriteString(httpMCPConfigWithBearerJSON(mcpURL, bearerToken))
+	return b.String()
+}
+
+func secretsStartupLine(sandboxMode string, hideSecrets bool) string {
+	if !hideSecrets {
+		return ""
+	}
+	if sandboxMode == "" || sandboxMode == "none" {
+		return "Secrets:   requested, not applied (OS sandbox is off)\n"
+	}
+	return "Secrets:   hidden\n"
+}
+
+func marshalPrettyJSON(v any) string {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(v); err != nil {
+		return "{}"
+	}
+	return strings.TrimRight(buf.String(), "\n")
+}
