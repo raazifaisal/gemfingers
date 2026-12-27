@@ -35,6 +35,11 @@ type Backend interface {
 	// Answer approves or denies the request of an app. The server refuses a code that
 	// does not belong to it.
 	Answer(id, code string, approve bool) (string, error)
+	// Request is all of one thing that waits for the owner, and Decide is his answer to
+	// exactly the text with this hash. For a yes, the server asks for his finger, so that
+	// can take a minute.
+	Request(id string) (instance.Detail, error)
+	Decide(id, hash string, approve bool) (string, error)
 	Disconnect(id string) (string, error)
 	RevokeAll() (string, error)
 	AddPhone(name string) (phone.Invitation, error)
@@ -149,6 +154,7 @@ type Panel struct {
 	adding   *adding
 	pairing  *pairing
 	question *question
+	want     *question // The request of Gemini that the owner reads.
 
 	table   *usage.Table
 	counted time.Time
@@ -297,6 +303,7 @@ func (p *Panel) take(r Report) {
 	}
 	if !p.again {
 		p.takeRequests()
+		p.takeWants()
 		p.takePairing()
 	}
 	p.showRequest(asking)

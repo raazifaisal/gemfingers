@@ -41,6 +41,7 @@ type State struct {
 	Page     Page     `json:"page"`
 
 	Waiting Requests `json:"waiting"`
+	Touch   bool     `json:"touch,omitempty"` // The owner can approve in the app, with Touch ID.
 	Running Commands `json:"running"`
 	Blocked int      `json:"blocked"` // Internet addresses that commands tried and did not get.
 	Files   int      `json:"files"`   // Instruction files that the owner has not accepted.
@@ -94,11 +95,25 @@ type (
 	// Request is one of them: its kind, such as "command", and its first line.
 	// Why is what Gemini says that the request is for.
 	Request struct {
+		ID   string `json:"id,omitempty"`
 		Why  string `json:"why,omitempty"`
 		Kind string `json:"kind"`
 		Text string `json:"text"`
 	}
 )
+
+// Detail is all of one request, for the owner who decides. Unlike in the state, its text
+// is whole and can have a secret in it: he must see exactly what runs.
+type Detail struct {
+	ID     string   `json:"id"`
+	Kind   string   `json:"kind"`
+	Why    string   `json:"why,omitempty"`    // The words of Gemini.
+	Before []string `json:"before,omitempty"` // Its last steps before this, the oldest one first.
+	Reason string   `json:"reason,omitempty"` // Why the server asks.
+	Folder string   `json:"folder"`
+	Text   string   `json:"text"`
+	Hash   string   `json:"hash"` // The answer of the owner is only for this.
+}
 
 // Keys are what the command "pair" makes for Gemini when it gets json=1.
 type Keys struct {
@@ -121,6 +136,8 @@ const (
 	MostCommands = 5
 	// MostLetters is the longest text of one entry.
 	MostLetters = 160
+	// MostDetail is the longest JSON of a Detail, in bytes. See maxAnswer.
+	MostDetail = 60 << 10
 )
 
 // OneLine makes a text of somebody else fit for the state and for one line of a
@@ -138,11 +155,16 @@ func cut(text string, most int) string {
 }
 
 // JSON is the answer to the command "state".
-func (s State) JSON() (string, error) {
+func (s State) JSON() (string, error) { return inJSON(s) }
+
+// JSON is the answer to the command "request".
+func (d Detail) JSON() (string, error) { return inJSON(d) }
+
+func inJSON(what any) (string, error) {
 	var out strings.Builder
 	encoder := json.NewEncoder(&out)
 	encoder.SetEscapeHTML(false) // "<U+001B>" is short, and "\u003cU+001B\u003e" is not.
-	err := encoder.Encode(s)
+	err := encoder.Encode(what)
 	return strings.TrimSpace(out.String()), err
 }
 

@@ -28,6 +28,7 @@ import (
 	"gemfingers/internal/settings"
 	"gemfingers/internal/toolerr"
 	"gemfingers/internal/tools"
+	"gemfingers/internal/touch"
 	"gemfingers/internal/version"
 	"gemfingers/internal/web"
 )
@@ -124,8 +125,11 @@ type Options struct {
 	Started settings.Set
 	// Restart is for a switch to another project. Without it, none is possible.
 	Restart Restart
+	// SayWaiting lets Gemini write in the chat that a request waits, before the call waits.
+	SayWaiting bool
 
-	idleSession time.Duration // Zero means sessionTimeout. Tests set it.
+	idleSession time.Duration                       // Zero means sessionTimeout. Tests set it.
+	touch       func(context.Context, string) error // Nil means touch.Ask. Tests set it.
 }
 
 func (o Options) sessionTimeout() time.Duration {
@@ -184,6 +188,9 @@ func HandlerWith(rt *runtime.Runtime, opt Options) http.Handler {
 	bearer := &staticBearer{token: strings.TrimSpace(opt.BearerToken)}
 	owner := about{rt: rt, opt: opt, address: base + "/mcp", console: console, bearer: bearer, turn: &turning{moved: opt.Restart.Did, served: slices.Clone(opt.Restart.Served)}}
 	owner.turn.serveLocked(rt.Root())
+	if opt.SayWaiting {
+		rt.SayWaiting(touch.Works)
+	}
 	rt.SetProjects(owner.forGemini())
 	mgr := codemode.NewManager()
 	if rt != nil {

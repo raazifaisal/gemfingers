@@ -5,6 +5,7 @@ import (
 	"gemfingers/internal/oauth"
 	"gemfingers/internal/runtime"
 	"gemfingers/internal/settings"
+	"gemfingers/internal/touch"
 	"gemfingers/internal/trust"
 )
 
@@ -26,7 +27,7 @@ func (a *about) state() instance.State {
 		Connect: a.opt.Connect, Workspace: a.rt.Root(), Address: a.address, Console: a.console,
 		Level: level.String(), Until: until, Stops: commands(a.rt.StoppedBy(runtime.Look)), StopsBuild: commands(a.rt.StoppedBy(runtime.Build)),
 		Running: commands(a.rt.RunningTasks()), Blocked: len(a.rt.BlockedHosts()), Log: a.rt.AuditLog(),
-		Waiting: a.requests(), Switching: a.turn.now() != "",
+		Waiting: a.requests(), Touch: touch.Works, Switching: a.turn.now() != "",
 	}
 	s.Served, _ = a.projects()
 	for _, step := range a.rt.Steps() {
@@ -82,7 +83,7 @@ func (a *about) requests() (list instance.Requests) {
 		if list.N++; list.N <= instance.MostItems {
 			// The owner sees the whole text where he approves it. Here nobody needs a
 			// secret in it. First all of the text: half of a key is not recognized.
-			list.First = append(list.First, instance.Request{Kind: item.Kind, Why: instance.OneLine(a.rt.Brief(item).Why), Text: instance.OneLine(a.rt.ForLog(item.Text))})
+			list.First = append(list.First, instance.Request{ID: item.ID, Kind: item.Kind, Why: instance.OneLine(a.rt.Brief(item).Why), Text: instance.OneLine(a.rt.ForLog(item.Text))})
 		}
 	}
 	return list

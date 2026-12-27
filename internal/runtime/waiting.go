@@ -3,6 +3,8 @@ package runtime
 import (
 	"cmp"
 	"errors"
+	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -101,11 +103,69 @@ func (rt *Runtime) decideHost(host string, approve bool) error {
 // after everything else.
 func (rt *Runtime) needsOwner(id, where, call, what, refused, end string) error {
 	how := rt.howToApprove(id, where)
+	if rt.saysWaiting() {
+		return &ownerNeeded{
+			id:        id,
+			refused:   toolerr.Newf(refusedText, refused, how, call, end),
+			waiting:   &waitingNote{fmt.Sprintf(waitingText, call)},
+			undecided: toolerr.Newf(undecidedText, what, how, call),
+		}
+	}
 	return &ownerNeeded{
 		id:        id,
 		refused:   toolerr.Newf("%s Ask the owner to %s. Then send exactly the same %s again within 5 minutes.%s", refused, how, call, end),
 		undecided: toolerr.Newf("The owner has not decided yet about %s. Tell him in one sentence what it is for. Tell him to %s, and then to write \"go on\". Then send exactly the same %s again.", what, how, call),
 	}
+}
+
+// waitingLine is how the line in the chat looks: first what Gemini wants to do, and then
+// what for, in the words of its task.
+const waitingLine = `"⏳ **Waiting for your approval:** WHAT. **For:** WHY." WHAT is what you want to do, in a few plain words. WHY is what that is good for in this task. Example: "⏳ **Waiting for your approval:** push 2 commits to GitHub. **For:** the export fix, which is done and tested."`
+
+// waitingText is the first answer to a call that needs the owner. While a call waits,
+// Gemini writes nothing, so he would see nothing in the chat for half a minute.
+const waitingText = `[GemFingers] Not refused: this %[1]s waits for the owner, and he does not know that yet. Do both of these now, in this same answer, and do not end your turn between them:
+1. Write a blank line, and then this line: ` + waitingLine + `
+2. Directly after that line, send exactly the same %[1]s again. That call waits for his decision and then gives you the result.`
+
+// refusedText is for a call that cannot wait.
+const refusedText = `%s Write a blank line, and then this line: ` + waitingLine + ` Ask the owner to %s, and then to write "go on". Then send exactly the same %s again within 5 minutes.%s`
+
+// undecidedText is for a call that has waited long enough.
+const undecidedText = `The owner has not decided yet about %s. Write a blank line, and then this line: ` + waitingLine + ` Tell him to %s, and then to write "go on". Then send exactly the same %s again.`
+
+// waitingNote is waitingText on its way through a call. It is an answer and no error, but
+// the call did not run, so nothing may keep it as a result.
+type waitingNote struct{ text string }
+
+func (w *waitingNote) Error() string { return w.text }
+
+// SayWaiting lets Gemini write in the chat that a request waits, before a call waits for
+// it. app says that the owner can also approve in the app on this computer.
+func (rt *Runtime) SayWaiting(app bool) {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	rt.waits.says, rt.waits.app = true, app
+}
+
+func (rt *Runtime) saysWaiting() bool {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	return rt.waits.says
+}
+
+// saidLocked reports whether Gemini knows that the request id waits. The first call of a
+// request tells it, and so does its double, which Gemini sends at the same moment.
+func (rt *Runtime) saidLocked(id string) bool {
+	maps.DeleteFunc(rt.waits.said, func(old string, _ time.Time) bool { _, open := rt.approvals[old]; return !open })
+	if at, ok := rt.waits.said[id]; ok {
+		return time.Since(at) >= soonTime
+	}
+	if rt.waits.said == nil {
+		rt.waits.said = map[string]time.Time{}
+	}
+	rt.waits.said[id] = time.Now()
+	return false
 }
 
 // howToApprove tells Gemini what to ask of the owner.
@@ -121,8 +181,12 @@ func (rt *Runtime) howToApprove(id, where string) string {
 // pagesLocked never holds the address of the approval page: the owner must open
 // his own bookmark, because a link in a chat could lead to a false page.
 func (rt *Runtime) pagesLocked(where string) string {
-	if rt.phonePage {
-		return "on the approval page (saved on the owner's phone) or at " + where
+	app := ""
+	if rt.waits.app {
+		app = "in the GemFingers app, "
 	}
-	return "on the audit page (" + where + ")"
+	if rt.phonePage {
+		return app + "on the approval page (saved on the owner's phone) or at " + where
+	}
+	return app + "on the audit page (" + where + ")"
 }

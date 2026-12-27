@@ -188,6 +188,7 @@ func (p *Panel) statusPage(c *content) {
 		c.blank()
 	}
 	p.askRows(c)
+	p.wantRows(c)
 	width := 0
 	for _, key := range []string{"project", "level", "gemini", "phones", "address", "waiting", "commands", "blocked", "files", "said", "served", "now"} {
 		width = max(width, visibleWidth(tr("st_"+key))+2)
@@ -242,6 +243,9 @@ func (p *Panel) statusPage(c *content) {
 			if s.Page.Ready {
 				where = tr("where_phone", "url", clean(s.Console))
 			}
+			if s.Touch {
+				where = tr("where_app")
+			}
 			var lines []string
 			for _, one := range s.Waiting.First {
 				line := p.kind(one.Kind) + ": "
@@ -254,7 +258,11 @@ func (p *Panel) statusPage(c *content) {
 			if s.Waiting.N == 1 {
 				head = tr("request", "where", where)
 			}
-			pair("waiting", append([]string{head}, each(few(s.Waiting.N, 3, lines))...)...)
+			if s.Touch { // They are at the top.
+				pair("waiting", head)
+			} else {
+				pair("waiting", append([]string{head}, each(few(s.Waiting.N, 3, lines))...)...)
+			}
 		}
 		if s.Running.N == 0 {
 			pair("commands", tr("nothing"))

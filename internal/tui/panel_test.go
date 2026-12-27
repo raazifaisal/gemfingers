@@ -35,6 +35,7 @@ type pretend struct {
 	noStart   error
 	folder    string
 	noFolder  error
+	detail    instance.Detail
 }
 
 func (f *pretend) did(what string, args ...any) { f.done = append(f.done, fmt.Sprintf(what, args...)) }
@@ -54,6 +55,15 @@ func (f *pretend) Pair(auto bool) (instance.Keys, error) {
 func (f *pretend) Answer(id, code string, approve bool) (string, error) {
 	f.did("answer %s %s %v", id, code, approve)
 	return "The server has answered.", f.fail
+}
+func (f *pretend) Request(id string) (instance.Detail, error) {
+	d := f.detail
+	d.ID = id
+	return d, f.fail
+}
+func (f *pretend) Decide(id, hash string, approve bool) (string, error) {
+	f.did("decide %s %s %v", id, hash, approve)
+	return "The server has decided.", f.fail
 }
 func (f *pretend) Disconnect(id string) (string, error) {
 	f.did("disconnect %s", id)
@@ -147,7 +157,7 @@ func pretendServer(t *testing.T) *pretend {
 	cfg.Workspace = "/Users/somebody/Documents/Code/a-project-with-a-long-name/and-a-folder"
 	cfg.Policy.AllowHosts = []string{"registry.npmjs.org", "pypi.org", "files.pythonhosted.org", "*.example.com", "github.com"}
 	now := time.Now()
-	f := &pretend{invite: phone.Invitation{URL: "https://office-imac.tail1234.ts.net:8444/enroll", Code: "1234 5678", Until: now.Add(10 * time.Minute)}}
+	f := &pretend{detail: instance.Detail{Kind: "command", Why: evil + strings.Repeat("why ", 60), Before: []string{evil, "Run the tests"}, Reason: evil, Folder: cfg.Workspace, Text: "git push\n" + evil + strings.Repeat("很长 ", 200), Hash: "h"}, invite: phone.Invitation{URL: "https://office-imac.tail1234.ts.net:8444/enroll", Code: "1234 5678", Until: now.Add(10 * time.Minute)}}
 	f.report = Report{Server: Running, Settings: settings.Set{Config: cfg}, Phones: []phone.Phone{{Name: "iPhone", Added: "2026-12-26"}}}
 	f.report.State = instance.State{
 		Connect: "tailscale", Workspace: cfg.Workspace, Address: "https://space.example.com/mcp", Console: "http://127.0.0.1:7676/",
@@ -298,6 +308,12 @@ func TestEveryScreenFitsTheWindow(t *testing.T) {
 				r.State.Pairing, r.State.Auto, r.State.Asking = time.Now().Add(10*time.Minute), true, askingApps(5)
 			},
 			"approved": func(r *Report) { r.State.Approved = true },
+			"in the app": func(r *Report) {
+				r.State.Touch = true
+				for i := range r.State.Waiting.First {
+					r.State.Waiting.First[i].ID, r.State.Waiting.First[i].Why = fmt.Sprint("r", i), evil+strings.Repeat("why ", 60)
+				}
+			},
 			"page off": func(r *Report) {
 				r.State.Page = instance.Page{Wanted: true, Why: "port 8444 shows something else in Tailscale. If you do not need that, run: tailscale serve --https=8444 off"}
 			},

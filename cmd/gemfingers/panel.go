@@ -21,6 +21,7 @@ import (
 	"gemfingers/internal/runtime"
 	"gemfingers/internal/server"
 	"gemfingers/internal/settings"
+	"gemfingers/internal/touch"
 	"gemfingers/internal/trust"
 	"gemfingers/internal/tui"
 	"gemfingers/internal/tunnel"
@@ -177,6 +178,23 @@ func (o *owner) Answer(id, code string, approve bool) (string, error) {
 		command = "pair-approve"
 	}
 	return o.ask(answerTime, command, url.Values{"id": {id}, "code": {code}})
+}
+
+func (o *owner) Request(id string) (d instance.Detail, err error) {
+	text, err := o.ask(answerTime, "request", url.Values{"id": {id}})
+	if err == nil && json.Unmarshal([]byte(text), &d) != nil {
+		err = errors.New(i18n.T("panel.old_server", nil))
+	}
+	return d, err
+}
+
+func (o *owner) Decide(id, hash string, approve bool) (string, error) {
+	args, limit := url.Values{"id": {id}, "hash": {hash}}, answerTime
+	if approve {
+		args.Set("approve", "1")
+		limit += touch.AskTime
+	}
+	return o.ask(limit, "decide", args)
 }
 
 func (o *owner) Disconnect(id string) (string, error) {

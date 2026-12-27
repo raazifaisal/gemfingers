@@ -52,7 +52,7 @@ The server ends with the panel that started it, also when that window closes or 
 
 The page Live shows the last 30 calls of Gemini from their beginning, from the memory of the server. The page of Gemini shows them only when its answer is complete.
 
- While a request waits, the key `o` on the page Status opens the console, where you approve it. The panel asks before it changes the level to wide.
+While a request waits, it is at the top of the pages Status and Live. On a Mac, press Enter on it, read it, and [approve it with Touch ID](./security.md#approve-in-the-app). The key `o` on the page Status opens the console, where you can approve it too. The panel asks before it changes the level to wide.
 
 ## Choose a project
 

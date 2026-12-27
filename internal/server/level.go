@@ -36,6 +36,10 @@ func (a *about) shared(name string, args url.Values) (text string, known bool, e
 	switch name {
 	case "state":
 		text, err = a.state().JSON()
+	case "request":
+		text, err = a.requestJSON(args.Get("id"))
+	case "decide":
+		text, err = a.decide(args)
 	case "level":
 		text, err = changeLevel(a.rt, args)
 	case "open":

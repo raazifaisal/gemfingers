@@ -12,6 +12,7 @@ func (p *Panel) livePage(c *content) {
 	if !p.trouble(c) {
 		return
 	}
+	p.wantRows(c)
 	steps := p.report.State.Steps
 	switch {
 	case p.report.Server == Stopped:
