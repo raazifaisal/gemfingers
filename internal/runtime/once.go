@@ -20,6 +20,7 @@ var (
 	saveTime   = 3 * time.Second // What the checkpoint before it gets, at least.
 	doubleTime = 3 * time.Second // Between two calls that Gemini meant as one.
 	soonTime   = time.Second     // So soon after the first call, Gemini has not seen its result. The next one is its double.
+	lineTime   = 3 * time.Second // So soon after an answer, Gemini has written no line in the chat.
 	keepTime   = 8 * time.Second // How long a decision answers the same call again.
 	saidTime   = time.Minute     // The same for a denial, when Gemini still writes that it waits.
 	lookTime   = time.Second     // Between two looks whether the owner still has a phone.
@@ -489,6 +490,7 @@ type ownerNeeded struct {
 	refused   error
 	undecided error // After a wait.
 	waiting   error // Before the first wait. Nil: Gemini is not told.
+	pressing  error // The same, when Gemini did not tell the owner.
 }
 
 func (e *ownerNeeded) Error() string { return e.refused.Error() }
@@ -524,8 +526,8 @@ func (rt *Runtime) awaitOwner(ctx context.Context, c *call, needs *ownerNeeded, 
 	if !rt.phonePage {
 		return "", false, needs
 	}
-	if needs.waiting != nil && !rt.approvals[needs.id].Approved && !rt.saidLocked(needs.id) {
-		return "", false, needs.waiting
+	if note := rt.noteLocked(needs); note != nil {
+		return "", false, note
 	}
 	hold := time.Duration(rt.HoldMs) * time.Millisecond
 	room := time.Until(c.deadline) - runTime - max(took, min(rt.waits.saved, hold/2), saveTime)

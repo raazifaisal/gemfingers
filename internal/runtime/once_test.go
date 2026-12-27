@@ -36,7 +36,7 @@ type onceLab struct {
 
 func newOnceLab(t *testing.T) *onceLab {
 	t.Helper()
-	for at, short := range map[*time.Duration]time.Duration{&runTime: 500 * time.Millisecond, &saveTime: 100 * time.Millisecond, &doubleTime: 500 * time.Millisecond, &soonTime: 100 * time.Millisecond, &keepTime: time.Second, &lookTime: 50 * time.Millisecond, &answerTime: answerTime, &fetchTime: 2 * time.Second} {
+	for at, short := range map[*time.Duration]time.Duration{&runTime: 500 * time.Millisecond, &saveTime: 100 * time.Millisecond, &doubleTime: 500 * time.Millisecond, &soonTime: 100 * time.Millisecond, &lineTime: 400 * time.Millisecond, &keepTime: time.Second, &lookTime: 50 * time.Millisecond, &answerTime: answerTime, &fetchTime: 2 * time.Second} {
 		old := *at
 		*at = short
 		t.Cleanup(func() { *at = old })
