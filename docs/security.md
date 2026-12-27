@@ -416,10 +416,10 @@ What this page does not cover:
 
 While the page is on and a phone is set up, you say what you want once, approve, and it runs. You do not have to write "go on" in the chat. This holds for commands and for changes of files that start programs, not for roles and internet addresses.
 
-Gemini sends the call and gets an answer at once: it waits for you. Gemini writes that in the chat, in a line with "⏳ **Waiting for your approval:**", what it wants to do, and what for. Then it sends the same call again, and this one waits for you, about 35 seconds. The Mac shows a message, and the page on the phone shows the request.
+Gemini sends the call, and the call waits for you, about 35 seconds. The Mac shows a message, and the page on the phone shows the request.
 
 - **You approve:** the server checks everything again (level, role, checkpoint, what the command deletes), and the command runs in this call. The phone says "Approved. It runs now."
-- **You deny:** Gemini gets the answer that you denied it, and that it must not send it again unless you ask. For 8 seconds, or for a minute when no call waits at that moment, the same call gets this answer without a new question to you.
+- **You deny:** Gemini gets the answer that you denied it, and that it must not send it again unless you ask. For 8 seconds the same call gets this answer without a new question to you.
 - **You need longer:** the call ends. Gemini is asked to tell you that you approve on the page and then write "go on". The request stays on the page. After your approval, "go on" runs it.
 
 The longest call that Gemini was seen to wait for took 44 seconds. So the server answers after about 43 seconds at the latest, also when `holdMs` is longer. This time is for the wait, the checkpoint, and at least 5 seconds of the command. A command that is not finished then goes on as a background task. A checkpoint cannot be cut short. When it takes much longer than the one before, Gemini gets the answer "Not finished yet", and the work goes on. The same call then gets the result, up to 5 minutes later, and nothing runs twice. When Gemini has changed a file after it got that answer, the call is a new one and runs again. Other calls work during the wait.

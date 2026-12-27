@@ -1144,7 +1144,7 @@ func serveProject(cfg config.Config, auditPath string, disableSandbox, yolo, hid
 	var revoked atomic.Bool
 	revoked.Store(forgotten)
 	handler := server.HandlerWith(rt, server.Options{
-		SayWaiting: true, PhonePage: cfg.PhonePage, Connect: cfg.Connect, PublicBase: cfg.PublicBaseURL, ListenHost: endpoint.ListenHost,
+		ApproveInApp: true, PhonePage: cfg.PhonePage, Connect: cfg.Connect, PublicBase: cfg.PublicBaseURL, ListenHost: endpoint.ListenHost,
 		ListenPort: endpoint.ListenPort, OwnerToken: owner, Workspace: cfg.Workspace, RemoteConsole: cfg.RemoteConsole,
 		Started: started, BearerToken: bearerToken, ForgetBearer: func() string { revoked.Store(true); return forgetBearer(tunnelOpts.BearerToken) },
 		Restart: server.Restart{

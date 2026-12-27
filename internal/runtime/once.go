@@ -20,9 +20,7 @@ var (
 	saveTime   = 3 * time.Second // What the checkpoint before it gets, at least.
 	doubleTime = 3 * time.Second // Between two calls that Gemini meant as one.
 	soonTime   = time.Second     // So soon after the first call, Gemini has not seen its result. The next one is its double.
-	lineTime   = 3 * time.Second // So soon after an answer, Gemini has written no line in the chat.
 	keepTime   = 8 * time.Second // How long a decision answers the same call again.
-	saidTime   = time.Minute     // The same for a denial, when Gemini still writes that it waits.
 	lookTime   = time.Second     // Between two looks whether the owner still has a phone.
 
 	answerTime = (MaxWebHoldMs + AfterHoldMs) * time.Millisecond // When Gemini on the web gets an answer in every case.
@@ -60,9 +58,7 @@ type waits struct {
 	falls     int                 // How often the owner or a role has allowed less than before.
 	onRequest func()
 	look      func() // Calls SetPhonePage with what is true now.
-	says      bool   // Gemini writes in the chat that a request waits. See SayWaiting.
-	app       bool
-	said      map[string]said // What Gemini knows of a request, by its ID.
+	app       bool   // The owner can approve in the app. See SetApproveInApp.
 }
 
 // steps counts what the sessions of one client did. Reading is not in it.
@@ -220,14 +216,6 @@ func (rt *Runtime) stepsLocked(owner string) steps {
 // nothing. When all clients that wait for the answer have gone, the context of run
 // ends, and nothing starts any more.
 func (rt *Runtime) Once(ctx context.Context, sessionID string, want Call, run func(context.Context) (string, error)) (string, error) {
-	text, err := rt.once(ctx, sessionID, want, run)
-	if note := (*waitingNote)(nil); errors.As(err, &note) {
-		return note.text, nil
-	}
-	return text, err
-}
-
-func (rt *Runtime) once(ctx context.Context, sessionID string, want Call, run func(context.Context) (string, error)) (string, error) {
 	began := time.Now()
 	limit := time.NewTimer(answerTime)
 	defer limit.Stop()
@@ -489,8 +477,6 @@ type ownerNeeded struct {
 	id        string
 	refused   error
 	undecided error // After a wait.
-	waiting   error // Before the first wait. Nil: Gemini is not told.
-	pressing  error // The same, when Gemini did not tell the owner.
 }
 
 func (e *ownerNeeded) Error() string { return e.refused.Error() }
@@ -526,19 +512,12 @@ func (rt *Runtime) awaitOwner(ctx context.Context, c *call, needs *ownerNeeded, 
 	if !rt.phonePage {
 		return "", false, needs
 	}
-	if note := rt.noteLocked(needs); note != nil {
-		return "", false, note
-	}
 	hold := time.Duration(rt.HoldMs) * time.Millisecond
 	room := time.Until(c.deadline) - runTime - max(took, min(rt.waits.saved, hold/2), saveTime)
 	if room <= 0 {
 		return "", false, needs.undecided
 	}
 	c.asked, c.waitsFor = true, needs.id
-	if s, ok := rt.waits.said[needs.id]; ok {
-		s.waited = true
-		rt.waits.said[needs.id] = s
-	}
 	defer func() { c.waitsFor = "" }()
 	before := rt.rightsLocked()
 	look := time.NewTicker(lookTime)
@@ -676,11 +655,7 @@ func (rt *Runtime) denyLocked(item Approval) {
 	if rt.waits.denied == nil {
 		rt.waits.denied = map[string]Approval{}
 	}
-	keep := keepTime
-	if rt.comesLocked(item.ID) {
-		keep = saidTime // Gemini is about to send the call that waits.
-	}
-	item.Expires = wallClock().Add(keep)
+	item.Expires = wallClock().Add(keepTime)
 	rt.waits.denied[item.ID] = item
 }
 

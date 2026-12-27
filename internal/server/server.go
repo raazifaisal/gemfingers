@@ -125,8 +125,8 @@ type Options struct {
 	Started settings.Set
 	// Restart is for a switch to another project. Without it, none is possible.
 	Restart Restart
-	// SayWaiting lets Gemini write in the chat that a request waits, before the call waits.
-	SayWaiting bool
+	// ApproveInApp is for a server with the app: the owner can approve there with Touch ID.
+	ApproveInApp bool
 
 	idleSession time.Duration                       // Zero means sessionTimeout. Tests set it.
 	touch       func(context.Context, string) error // Nil means touch.Ask. Tests set it.
@@ -188,8 +188,8 @@ func HandlerWith(rt *runtime.Runtime, opt Options) http.Handler {
 	bearer := &staticBearer{token: strings.TrimSpace(opt.BearerToken)}
 	owner := about{rt: rt, opt: opt, address: base + "/mcp", console: console, bearer: bearer, turn: &turning{moved: opt.Restart.Did, served: slices.Clone(opt.Restart.Served)}}
 	owner.turn.serveLocked(rt.Root())
-	if opt.SayWaiting {
-		rt.SayWaiting(touch.Works)
+	if opt.ApproveInApp {
+		rt.SetApproveInApp(touch.Works)
 	}
 	rt.SetProjects(owner.forGemini())
 	mgr := codemode.NewManager()
