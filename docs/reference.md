@@ -205,6 +205,7 @@ The setup form (`gemfingers setup`) can change mode, port, workspace, a fixed HT
 | `GEMFINGERS_LANG` | `zh` or `en`, overrides `language` in config |
 | `GEMFINGERS_NO_SANDBOX` | `1` disables Seatbelt / bubblewrap and uses the Confirm guard |
 | `GEMFINGERS_YOLO` | `1` opts into YOLO mode (skips this server's own approval step; keeps OS sandbox and workspace limits; Gemini may still show its own cards) |
+| `GEMFINGERS_CHAT_PANEL` | `1` offers Gemini a live panel for the chat: what runs now, and what waits for you. It shows requests and cannot approve one. A trial: Gemini decides whether it shows such panels. After a change, connect the app in Gemini again |
 | `GEMFINGERS_SANDBOX_RO` | Extra read-only host paths for sandbox (path-list separated, same as `--sandbox-ro`) |
 | `GEMFINGERS_SANDBOX_HIDE_SECRETS` | `1` hides the home folder from commands even if `show-home` is on (same as `--sandbox-hide-secrets`). Hiding is the default. No effect on Windows or when the sandbox is off |
 | `GEMFINGERS_AUDIT_LOG` | Audit JSONL path, or `off` / `none` to disable. Default `~/.gemfingers/audit.jsonl` |

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>GemFingers</title>
+<style>
+:root { --text: #1f1f1f; --soft: #5f6368; --line: #e0e0e0; --wait: #8a4b00; --wait-back: #fff4e0; --bad: #b3261e; --good: #146c2e; }
+@media (prefers-color-scheme: dark) { :root { --text: #e3e3e3; --soft: #a8abb0; --line: #3c4043; --wait: #ffcf8a; --wait-back: #3a2a10; --bad: #f2b8b5; --good: #8fd6a0; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 12px 14px; color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+h1 { margin: 0 0 6px; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.wait { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: var(--wait-back); }
+.wait strong { display: block; color: var(--wait); }
+code { font: 12px/1.45 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+ol { margin: 0; padding: 0; list-style: none; }
+li { display: grid; grid-template-columns: 18px 62px 1fr; padding: 3px 0; border-top: 1px solid var(--line); }
+li:first-child { border-top: 0; }
+li span:last-child { overflow-wrap: anywhere; }
+time { color: var(--soft); font-variant-numeric: tabular-nums; }
+.done { color: var(--good); } .failed { color: var(--bad); }
+#note { margin: 6px 0 0; color: var(--soft); } #note:empty { display: none; }
+</style>
+<body>
+<h1 id="title">GemFingers</h1>
+<div id="waiting" role="status"></div>
+<ol id="steps"></ol>
+<p id="note">Connecting to your computer…</p>
+<script>
+'use strict';
+// The frame talks to the client only with messages, as MCP Apps says.
+const $ = id => document.getElementById(id);
+const calls = new Map();
+let last = 0, fails = 0, old = '', timer = 0;
+
+const send = message => window.parent.postMessage({jsonrpc: '2.0', ...message}, '*');
+function ask(method, params) {
+  const id = ++last;
+  return new Promise((resolve, reject) => {
+    const late = setTimeout(() => { calls.delete(id); reject(new Error('no answer')); }, 15000);
+    calls.set(id, answer => {
+      clearTimeout(late);
+      answer.error ? reject(new Error(answer.error.message)) : resolve(answer.result);
+    });
+    send({id, method, params});
+  });
+}
+window.addEventListener('message', event => {
+  const m = event.data;
+  if (event.source !== window.parent || !m || m.jsonrpc !== '2.0') return;
+  if (m.method) {
+    if (m.id === undefined) return;
+    if (m.method === 'ui/resource-teardown') clearTimeout(timer);
+    send({id: m.id, result: {}}); // Also for ping.
+  } else if (calls.has(m.id)) {
+    const done = calls.get(m.id);
+    calls.delete(m.id);
+    done(m);
+  }
+});
+
+function add(parent, name, text, kind) {
+  const node = document.createElement(name);
+  node.textContent = text; // Never as HTML: Gemini wrote it.
+  if (kind) node.className = kind;
+  parent.append(node);
+  return node;
+}
+function show(news) {
+  $('title').textContent = 'GemFingers · ' + news.project;
+  $('waiting').replaceChildren();
+  for (const one of news.waiting) {
+    const box = add($('waiting'), 'div', '', 'wait');
+    add(box, 'strong', 'Waiting for your approval' + (one.why ? ': ' + one.why : ''));
+    add(box, 'code', one.text);
+    add(box, 'div', 'Read and approve it on your phone or in the console on your computer.');
+  }
+  $('steps').replaceChildren();
+  for (const step of news.steps) {
+    const row = add($('steps'), 'li', '');
+    add(row, 'span', {runs: '▸', done: '✓', failed: '✗'}[step.state], step.state);
+    add(row, 'time', step.at);
+    add(row, 'span', step.text);
+  }
+  $('note').textContent = news.steps.length || news.waiting.length ? '' : 'Nothing has run yet.';
+}
+async function look() {
+  let wait = 1500;
+  try {
+    const result = await ask('tools/call', {name: 'panel_state', arguments: {}});
+    const text = result.content[0].text;
+    if (text === old) wait = 3000;
+    if (text !== old) show(JSON.parse(text));
+    old = text;
+    fails = 0;
+  } catch (error) {
+    wait = 5000 * ++fails;
+    $('note').textContent = 'No news from your computer: ' + error.message;
+  }
+  if (fails < 6) timer = setTimeout(look, document.hidden ? 15000 : wait);
+}
+const size = () => send({method: 'ui/notifications/size-changed', params: {width: document.documentElement.scrollWidth, height: Math.ceil(document.body.getBoundingClientRect().height)}});
+
+(async () => {
+  try {
+    await ask('ui/initialize', {
+      protocolVersion: '2026-01-26', appCapabilities: {availableDisplayModes: ['inline']},
+      appInfo: {name: 'GemFingers', version: '1'}, clientInfo: {name: 'GemFingers', version: '1'},
+    });
+    send({method: 'ui/notifications/initialized'});
+    new ResizeObserver(size).observe(document.body);
+  } catch (error) {
+    $('note').textContent = 'This chat did not start the panel: ' + error.message;
+    return;
+  }
+  look();
+})();
+</script>
+</html>

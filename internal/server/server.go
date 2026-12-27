@@ -76,6 +76,7 @@ func newServerWithManager(rt *runtime.Runtime, mgr *codemode.Manager, instr stri
 	})
 	tools.Mount(server, rt, mgr)
 	tools.MountCode(server, rt, mgr)
+	tools.MountChatPanel(server, rt)
 	server.AddReceivingMiddleware(surviveBugs)
 	server.AddReceivingMiddleware(hideValues(rt))
 	return server
