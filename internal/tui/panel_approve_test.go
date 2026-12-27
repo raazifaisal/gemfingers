@@ -74,3 +74,48 @@ func TestWrapExactKeepsEveryLetter(t *testing.T) {
 		}
 	}
 }
+
+// He approves exactly what he sees.
+func TestExactHidesNothing(t *testing.T) {
+	for _, one := range [][2]string{
+		{"rm -rf 🇮🇳", "rm -rf <U+1F1EE><U+1F1F3>"},
+		{"rm 👍🏽", "rm 👍<U+1F3FD>"},
+		{"rm ❤️", "rm ❤<U+FE0F>"},
+		{"rm e\u0301", "rm e<U+0301>"},
+		{"rm 很长 é\n\tok", "rm 很长 é\n    ok"},
+		{"\u1100\u1100", "\u1100<U+1100>"},
+		{"\x1b[2J", "<U+001B>[2J"},
+	} {
+		if got := exact(one[0]); got != one[1] {
+			t.Errorf("%q is %q, not %q", one[0], got, one[1])
+		}
+	}
+}
+
+func TestAHostileRequestStaysInTheFrame(t *testing.T) {
+	for what, text := range hostileNames {
+		f := pretendServer(t)
+		wants(f)
+		part := string([]rune(text)[:min(len([]rune(text)), 200)]) // The server cuts these.
+		f.report.State.Waiting.First[0].Why, f.report.State.Waiting.First[0].Text = part, part
+		f.detail = instance.Detail{Kind: "command", Why: part, Before: []string{part}, Reason: part, Folder: part, Text: "rm -rf x\n# " + text, Hash: "h"}
+		p := openPanel(f, 80, 24)
+		p.show(pageLive)
+		look := func(where string) {
+			for _, line := range strings.Split(checkFrame(t, p, what+", "+where), "\n") {
+				if simpleWidth(line) > p.width {
+					t.Fatalf("%s, %s: %d columns in a simple terminal: %.200q", what, where, simpleWidth(line), line)
+				}
+			}
+		}
+		look("the list")
+		p.press("enter")
+		if len(p.stack) != 1 {
+			t.Fatalf("%s: no question", what)
+		}
+		for range 5 {
+			look("the request")
+			p.press("pgdown")
+		}
+	}
+}

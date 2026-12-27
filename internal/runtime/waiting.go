@@ -59,7 +59,7 @@ func (rt *Runtime) Waiting() []Approval {
 }
 
 // Decide does what the owner chose about one thing in Waiting. waits is true when
-// a call of Gemini waits for this answer and goes on by itself.
+// a call of Gemini waits for this answer and goes on by itself, or comes in a moment.
 func (rt *Runtime) Decide(id string, approve bool) (waits bool, err error) {
 	return rt.decide(id, nil, approve)
 }
@@ -154,17 +154,30 @@ func (rt *Runtime) saysWaiting() bool {
 	return rt.waits.says
 }
 
+// said is when Gemini heard that a request waits, and whether a call has waited since then.
+type said struct {
+	at     time.Time
+	waited bool
+}
+
+// comesLocked reports whether Gemini is about to send the call that waits for id: it has
+// heard of the request a moment ago, and now writes that in the chat.
+func (rt *Runtime) comesLocked(id string) bool {
+	s, ok := rt.waits.said[id]
+	return ok && !s.waited && time.Since(s.at) < saidTime
+}
+
 // saidLocked reports whether Gemini knows that the request id waits. The first call of a
 // request tells it, and so does its double, which Gemini sends at the same moment.
 func (rt *Runtime) saidLocked(id string) bool {
-	maps.DeleteFunc(rt.waits.said, func(old string, _ time.Time) bool { _, open := rt.approvals[old]; return !open })
-	if at, ok := rt.waits.said[id]; ok {
-		return time.Since(at) >= soonTime
+	maps.DeleteFunc(rt.waits.said, func(old string, _ said) bool { _, open := rt.approvals[old]; return !open })
+	if s, ok := rt.waits.said[id]; ok {
+		return time.Since(s.at) >= soonTime
 	}
 	if rt.waits.said == nil {
-		rt.waits.said = map[string]time.Time{}
+		rt.waits.said = map[string]said{}
 	}
-	rt.waits.said[id] = time.Now()
+	rt.waits.said[id] = said{at: time.Now()}
 	return false
 }
 
@@ -172,7 +185,7 @@ func (rt *Runtime) saidLocked(id string) bool {
 func (rt *Runtime) howToApprove(id, where string) string {
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
-	if rt.phonePage {
+	if rt.phonePage || rt.waits.app {
 		return "approve request " + id + " " + rt.pagesLocked(where)
 	}
 	return "press Approve once for request " + id + " " + rt.pagesLocked(where)
@@ -187,6 +200,9 @@ func (rt *Runtime) pagesLocked(where string) string {
 	}
 	if rt.phonePage {
 		return app + "on the approval page (saved on the owner's phone) or at " + where
+	}
+	if app != "" {
+		app = "in the GemFingers app or "
 	}
 	return app + "on the audit page (" + where + ")"
 }

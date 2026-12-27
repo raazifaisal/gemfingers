@@ -83,7 +83,7 @@ const maxMarks = 3
 // looks, and flags, which are two letters.
 func visible(text string) string {
 	var out strings.Builder
-	marks := 0
+	marks, last := 0, ' '
 	for _, r := range trust.Visible([]byte(text)) {
 		switch {
 		case r == 0xFE0E || r == 0xFE0F || r >= 0x1F3FB && r <= 0x1F3FF:
@@ -91,7 +91,11 @@ func visible(text string) string {
 		case r >= 0x1F1E6 && r <= 0x1F1FF:
 			r, marks = 'A'+r-0x1F1E6, 0
 		case !unicode.Is(unicode.M, r):
-			marks = 0
+			if marks = 0; joins(last, r) {
+				fmt.Fprintf(&out, "<U+%04X>", r)
+				last = '>'
+				continue
+			}
 		default:
 			if marks++; marks > maxMarks {
 				fmt.Fprintf(&out, "<U+%04X>", r)
@@ -99,6 +103,43 @@ func visible(text string) string {
 			}
 		}
 		out.WriteRune(r)
+		last = r
+	}
+	return out.String()
+}
+
+// joins reports whether a letter has no place of its own after the last one. Terminals do
+// not agree about the width of such a pair, so a long row of them breaks the frame.
+func joins(last, r rune) bool {
+	if r < 0x80 && last < 0x80 || r == '\n' || r == '\t' {
+		return false
+	}
+	if last == '\n' || last == '\t' {
+		last = ' '
+	}
+	own := visibleWidth(string(r))
+	return own == 0 || visibleWidth(string(last)+string(r)) != visibleWidth(string(last))+own
+}
+
+// exact is a text of which the owner must see each letter, such as a command. Unlike
+// visible, it leaves nothing out and changes nothing: what a terminal could hide, join, or
+// draw like something else is written as its number.
+func exact(text string) string {
+	var out strings.Builder
+	last := ' '
+	for _, r := range trust.Visible([]byte(text)) {
+		switch {
+		case r == '\t':
+			out.WriteString("    ")
+			last = ' '
+			continue
+		case r >= 0x1F1E6 && r <= 0x1F1FF, r >= 0x1F3FB && r <= 0x1F3FF, joins(last, r): // Flags and skin tones.
+			fmt.Fprintf(&out, "<U+%04X>", r)
+			last = '>'
+			continue
+		}
+		out.WriteRune(r)
+		last = r
 	}
 	return out.String()
 }

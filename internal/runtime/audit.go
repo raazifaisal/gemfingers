@@ -326,7 +326,7 @@ func (rt *Runtime) decideRequest(id string, read *string, approve bool) (waits b
 		}
 	}
 	rt.wakeLocked()
-	return rt.callWaitsLocked(id), nil
+	return rt.callWaitsLocked(id) || rt.comesLocked(id), nil
 }
 
 // pruneApprovalsLocked drops what is over: by its time, or because less was allowed

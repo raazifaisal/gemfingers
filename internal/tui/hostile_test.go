@@ -22,6 +22,7 @@ var hostileNames = map[string]string{
 	"many marks":    strings.Repeat("e\u0301\u0323\u0302\u0308\u0300\u031b\u0327", 30),
 	"emoji":         strings.Repeat("👍🏽❤️🇮🇳1️⃣👨‍👩‍👧", 20),
 	"empty":         "\u200b",
+	"joined":        strings.Repeat("\u1100", 400) + strings.Repeat("\u0d4e", 30) + "x",
 }
 
 // simpleWidth is the width in a terminal that does not join letters.

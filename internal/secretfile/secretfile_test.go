@@ -226,7 +226,11 @@ func TestACommandCannotHideTextOfTheServer(t *testing.T) {
 func TestNoTextOfTheServerCanBeHidden(t *testing.T) {
 	// These stand in no text that somebody reads.
 	noText := []string{"MultiByteToWideChar", "FileProtocolHandler", "TrustEvaluationAgent", "ProgramFiles(x86)", "b3BlbnNzaC1rZXktdjE",
-		"2006-01-02T15:04:05.000Z07:00"} // The form of the time in the call log.
+		// The form of the time in the call log.
+		"2006-01-02T15:04:05.000Z07:00",
+		// In the script of Touch ID.
+		"evaluatePolicyLocalizedReasonReply", "NSRunLoop.currentRunLoop.runUntilDate", "dateWithTimeIntervalSinceNow",
+	}
 	k := newKnown()
 	found, texts := map[string]string{}, 0
 	_ = filepath.WalkDir("../..", func(name string, d fs.DirEntry, err error) error {

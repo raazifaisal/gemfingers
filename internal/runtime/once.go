@@ -61,7 +61,7 @@ type waits struct {
 	look      func() // Calls SetPhonePage with what is true now.
 	says      bool   // Gemini writes in the chat that a request waits. See SayWaiting.
 	app       bool
-	said      map[string]time.Time // When Gemini heard of a request, by its ID.
+	said      map[string]said // What Gemini knows of a request, by its ID.
 }
 
 // steps counts what the sessions of one client did. Reading is not in it.
@@ -533,6 +533,10 @@ func (rt *Runtime) awaitOwner(ctx context.Context, c *call, needs *ownerNeeded, 
 		return "", false, needs.undecided
 	}
 	c.asked, c.waitsFor = true, needs.id
+	if s, ok := rt.waits.said[needs.id]; ok {
+		s.waited = true
+		rt.waits.said[needs.id] = s
+	}
 	defer func() { c.waitsFor = "" }()
 	before := rt.rightsLocked()
 	look := time.NewTicker(lookTime)
@@ -671,7 +675,7 @@ func (rt *Runtime) denyLocked(item Approval) {
 		rt.waits.denied = map[string]Approval{}
 	}
 	keep := keepTime
-	if _, said := rt.waits.said[item.ID]; said && !rt.callWaitsLocked(item.ID) {
+	if rt.comesLocked(item.ID) {
 		keep = saidTime // Gemini is about to send the call that waits.
 	}
 	item.Expires = wallClock().Add(keep)

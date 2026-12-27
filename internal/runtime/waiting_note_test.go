@@ -35,7 +35,7 @@ func TestTheOwnerDecidesBeforeTheCallWaits(t *testing.T) {
 		l := newOnceLab(t)
 		l.rt.SayWaiting(true)
 		l.get(l.send(t.Context(), "s1", push, CommandOptions{}))
-		l.decide(l.rt.PendingApprovals()[0].ID, approve, false)
+		l.decide(l.rt.PendingApprovals()[0].ID, approve, true)
 		time.Sleep(keepTime + 100*time.Millisecond)
 		r := l.get(l.send(t.Context(), "s1", push, CommandOptions{}))
 		if l.noQuestion(); approve {
@@ -60,4 +60,8 @@ func TestTheLineAfterAWait(t *testing.T) {
 	l.refused(r, "⏳ **Waiting for your approval:**")
 	l.refused(r, "in the GemFingers app, ")
 	l.ran(0)
+	l.decide(l.rt.PendingApprovals()[0].ID, true, false) // Now he must write "go on".
+	l.rt.SetPhonePage(false)
+	l.rt.SayWaiting(true)
+	l.refused(l.get(l.send(t.Context(), "s1", "git push origin other", CommandOptions{})), " in the GemFingers app or on the audit page (/web), and then to write \"go on\"")
 }

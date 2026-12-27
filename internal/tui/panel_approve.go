@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 
 	"gemfingers/internal/i18n"
 	"gemfingers/internal/instance"
@@ -67,7 +66,11 @@ func (p *Panel) showWant(d instance.Detail) {
 			return p.tell(busy, func() (string, error) { return out.Decide(d.ID, d.Hash, approve) })
 		}
 	}
+	command, lines, width := exact(d.Text), []string(nil), 0
 	s.build = func(c *content) {
+		if c.w != width { // The text can be long, and the panel builds this often.
+			lines, width = wrapExact(command, c.w), c.w
+		}
 		c.text(c.bold(), tr("want_title"))
 		c.blank()
 		if d.Why != "" {
@@ -80,7 +83,7 @@ func (p *Panel) showWant(d instance.Detail) {
 			c.blank()
 		}
 		c.text(c.bold(), p.kind(d.Kind)+":")
-		for _, line := range wrapExact(cleanLines(d.Text), c.w) {
+		for _, line := range lines {
 			c.add(c.accent().Render(line))
 		}
 		c.blank()
@@ -121,19 +124,23 @@ func (p *Panel) takeWants() {
 	}
 }
 
-// wrapExact breaks a text into lines without a change. wrapWords takes spaces away, and
-// the owner must see a command exactly.
+// wrapExact breaks a text of exact into lines without a change. wrapWords takes spaces
+// away, and the owner must see a command exactly.
 func wrapExact(text string, width int) (lines []string) {
-	width = max(width, 2)
 	for line := range strings.SplitSeq(text, "\n") {
-		for visibleWidth(line) > width {
-			part := ansi.Truncate(line, width, "")
-			if part == "" {
-				break
+		from, used := 0, 0
+		for at, r := range line {
+			wide := 1
+			if r >= 0x80 {
+				wide = visibleWidth(string(r))
 			}
-			lines, line = append(lines, part), strings.TrimPrefix(line, part)
+			if used+wide > width && at > from {
+				lines = append(lines, line[from:at])
+				from, used = at, 0
+			}
+			used += wide
 		}
-		lines = append(lines, line)
+		lines = append(lines, line[from:])
 	}
 	return lines
 }
