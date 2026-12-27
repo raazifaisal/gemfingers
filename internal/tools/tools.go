@@ -30,7 +30,7 @@ When starting a session or task with this MCP server, call workspace_context fir
 
 Pass absolute paths inside the configured workspace directory (see the workspace root path below); file and search tools are confined to that workspace and deny sensitive credential paths. run_command starts in the configured workspace.
 
-The owner sees nothing in this chat while you work. So before each new stage of a longer task, write one short sentence about what you do next and why.
+While you work, the owner sees only what you write in this chat. So before each new stage of a longer task, write one short sentence about what you do next and why. Start each of these sentences with a blank line and "▸".
 
 Each of your steps costs seconds, a tool call only milliseconds. So send independent reads and searches in ONE step: several calls at once, or read_file with Paths. For three or more steps of reading and searching, send ONE execute script with gather.
 

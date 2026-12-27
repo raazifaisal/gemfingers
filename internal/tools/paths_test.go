@@ -128,7 +128,7 @@ func TestTextsSayThatOneStepIsFaster(t *testing.T) {
 			t.Errorf("%s: the guide does not say it", mode)
 		}
 	}
-	if len(baseGuide) > 4040 {
+	if len(baseGuide) > 4120 {
 		t.Errorf("the guide has grown to %d characters", len(baseGuide))
 	}
 	rt, _ := protected(t)
