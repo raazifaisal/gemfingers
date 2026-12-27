@@ -184,7 +184,8 @@ More cases: [docs/connect.md](docs/connect.md#troubleshooting).
 
 ## Known limits
 
-- It is used on macOS with Tailscale. Linux, Windows, and Cloudflare get much less use.
+- It is made and tested on macOS, and used with Tailscale. Cloudflare and Windows get much less use.
+- Linux is untested in daily use, and some tests do not pass there. It needs `bubblewrap` for the sandbox (`sudo apt install bubblewrap`). The push with your Git login and the folder limits of roles work only on macOS.
 - The check for dangerous commands does not know all of them. For example, `rsync --delete`, `git reset --keep`, and `git stash pop` can delete or replace files without a question. [Checkpoints](docs/security.md#checkpoints) bring back the files of the project, but not all that Git ignores: `.env` and key files are saved, a local database or a file in an ignored folder is not.
 - What Gemini reads goes to Google. Do not use it on code that you may not share.
 - While `serve` runs with a tunnel, its address is open to the internet. Only apps that you approved get in. Stop the server when you do not use it.

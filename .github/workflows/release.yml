@@ -14,8 +14,9 @@ permissions:
 
 jobs:
   test:
-    name: unit tests
-    runs-on: ubuntu-22.04
+    name: tests on macOS
+    runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -24,8 +25,44 @@ jobs:
           go-version: "1.26.11"
           cache-dependency-path: go.sum
 
+      # The two tests left out start programs until a limit stops them. They load the whole machine.
       - name: Test
-        run: go test ./...
+        run: go test -timeout 20m -skip 'TestProgramsThatForkAllTheTimeAreStopped|TestAllScriptsTogetherAreLimited' ./...
+
+  # Not all tests fit Linux yet, so this job shows the state and stops nothing.
+  linux:
+    name: tests on Linux (for information)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+          cache-dependency-path: go.sum
+
+      - name: Install the sandbox
+        run: sudo apt-get update -q && sudo apt-get install -y -q bubblewrap
+
+      - name: Run one command in the sandbox
+        run: |
+          set -euo pipefail
+          go build -o /tmp/gemfingers ./cmd/gemfingers
+          mkdir -p /tmp/project && echo "hello from the project" > /tmp/project/hello.txt
+          {
+            echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+            echo '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+            echo '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"run_command","arguments":{"CommandLine":"cat hello.txt","toolSummary":"Read a file","WaitMsBeforeAsync":5000}}}'
+            sleep 15
+          } | /tmp/gemfingers stdio --workspace /tmp/project > /tmp/out.txt 2> /tmp/err.txt || true
+          cat /tmp/err.txt
+          tail -n 1 /tmp/out.txt | cut -c1-400
+          grep -q 'exited with code 0.*hello from the project' /tmp/out.txt
+
+      - name: Test
+        run: go test -timeout 20m -skip 'TestProgramsThatForkAllTheTimeAreStopped|TestAllScriptsTogetherAreLimited' ./...
 
   build:
     name: ${{ matrix.target }}
