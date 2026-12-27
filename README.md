@@ -5,10 +5,6 @@
 <h1 align="center">GemFingers</h1>
 
 <p align="center">
-  <a href="./README.md">English</a> · <a href="./README.zh.md">简体中文</a>
-</p>
-
-<p align="center">
   Local MCP hands for Gemini on the web: one Go binary that lets Gemini read, search, and edit files and run commands on this computer.
 </p>
 
@@ -202,8 +198,6 @@ More cases: [docs/connect.md](docs/connect.md#troubleshooting).
 | [Tools](docs/tools.md) | Full MCP tool catalog, Code Mode, Git history, plan and note, roles, workspace index |
 | [Security](docs/security.md) | Workspace isolation, levels, roles, approval page for the phone, Seatbelt / bubblewrap / WSL, secret files, home-secrets opt-in, destructive-command guard, OAuth, CORS, request logging |
 | [CLI reference](docs/reference.md) | Commands, flags, config schema, environment variables, process and ports |
-
-Chinese copies: [connect.zh.md](docs/connect.zh.md) · [tools.zh.md](docs/tools.zh.md) · [security.zh.md](docs/security.zh.md) · [reference.zh.md](docs/reference.zh.md)
 
 ## License
 

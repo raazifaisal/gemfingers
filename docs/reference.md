@@ -1,8 +1,6 @@
 # CLI and configuration reference
 
-<p>
-  <a href="./reference.md">English</a> · <a href="./reference.zh.md">简体中文</a> · <a href="../README.md">README</a>
-</p>
+[README](../README.md)
 
 ## Commands
 

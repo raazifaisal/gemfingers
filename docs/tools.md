@@ -1,8 +1,6 @@
 # MCP tools
 
-<p>
-  <a href="./tools.md">English</a> · <a href="./tools.zh.md">简体中文</a> · <a href="../README.md">README</a>
-</p>
+[README](../README.md)
 
 Arguments are PascalCase. Paths must be absolute. There is no separate “open workspace” step. The server exposes 16 tools.
 

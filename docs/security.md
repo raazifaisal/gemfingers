@@ -1,8 +1,6 @@
 # Security, sandbox, and HTTP
 
-<p>
-  <a href="./security.md">English</a> · <a href="./security.zh.md">简体中文</a> · <a href="../README.md">README</a>
-</p>
+[README](../README.md)
 
 ## Workspace
 

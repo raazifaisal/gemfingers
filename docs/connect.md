@@ -1,8 +1,6 @@
 # Connect GemFingers
 
-<p>
-  <a href="./connect.md">English</a> · <a href="./connect.zh.md">简体中文</a> · <a href="../README.md">README</a>
-</p>
+[README](../README.md)
 
 GemFingers always listens on this machine. Gemini on the web reaches it through HTTPS. Local clients can use `stdio` or `http://127.0.0.1:7676/mcp`.
 
