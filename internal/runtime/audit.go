@@ -194,7 +194,7 @@ func (rt *Runtime) request(ctx context.Context, sessionID, kind, text, reason st
 	if kind == KindCommand || kind == KindFile {
 		item.Command = text
 		if rt.phonePage && rt.waits.onRequest != nil {
-			go rt.waits.onRequest()
+			go rt.waits.onRequest(item)
 		}
 	}
 	if rt.approvals == nil {

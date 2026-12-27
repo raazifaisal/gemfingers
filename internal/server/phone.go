@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"gemfingers/internal/i18n"
+	"gemfingers/internal/instance"
 	"gemfingers/internal/phone"
 	"gemfingers/internal/runtime"
 	"gemfingers/internal/tunnel"
@@ -25,13 +26,20 @@ type phonePage struct {
 		Update()
 		Stop()
 	}
-	notify func() // Shows on this Mac that something new waits.
+	notify func(runtime.Approval) // Shows on this Mac what waits.
 	tail   *tunnel.Tailnet
 	say    func(text string)
 }
 
 func newPhonePage(rt *runtime.Runtime) *phonePage {
-	return &phonePage{rt: rt, page: phone.New(rt, screen.print), awake: phone.NewAwake(rt), notify: phone.NewNotifier().Show, say: screen.print}
+	notifier := phone.NewNotifier()
+	notify := func(item runtime.Approval) { notifier.Show(noticeOf(rt, item)) }
+	return &phonePage{rt: rt, page: phone.New(rt, screen.print), awake: phone.NewAwake(rt), notify: notify, say: screen.print}
+}
+
+// noticeOf is a request in two lines, without secrets.
+func noticeOf(rt *runtime.Runtime, item runtime.Approval) (why, command string) {
+	return instance.OneLine(rt.Brief(item).Why), instance.OneLine(rt.ForLog(item.Text))
 }
 
 // PhoneTailnet is where Tailscale shows the page. program is the path of tailscale.

@@ -56,7 +56,7 @@ type waits struct {
 	saved     time.Duration       // What the last checkpoint took.
 	ends      map[string]int      // How often the connection of a client has ended. An empty name: of all.
 	falls     int                 // How often the owner or a role has allowed less than before.
-	onRequest func()
+	onRequest func(Approval)
 	look      func() // Calls SetPhonePage with what is true now.
 	app       bool   // The owner can approve in the app. See SetApproveInApp.
 }
@@ -643,7 +643,7 @@ func (rt *Runtime) lookForPhone() {
 
 // OnRequest calls f after each new command or file change that waits for the owner
 // while he can approve from the phone.
-func (rt *Runtime) OnRequest(f func()) {
+func (rt *Runtime) OnRequest(f func(Approval)) {
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
 	rt.waits.onRequest = f

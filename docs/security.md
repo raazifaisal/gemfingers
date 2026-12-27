@@ -405,7 +405,7 @@ What this page does not cover:
 
 - A command or a change of a file is shown exactly as it is, here and on `/web`, so also with the value of a [secret file](#secret-files) if Gemini has put one into it. A command can write a secret file itself, and with a filter it could hide from you what the next command does.
 - Without the sandbox (`--no-sandbox`), a command can change the list of phones or take the port of the page. Do not rely on the page there.
-- The phone gets no message when something new waits. The Mac shows one, at most one a minute, so a second question in the same minute is only on the page. It always has the same text and does not name the command. macOS can hide it, for example in a Focus. You also see it in the Gemini chat and on the page.
+- The phone gets no message when something new waits. The Mac shows one, at most five in a minute. It has what Gemini says that the command is for, and the start of the command, without secrets that GemFingers knows. Others can read it when you share your screen, and on the locked screen if macOS shows previews there. macOS can hide it, for example in a Focus. The request is always in the app and on the page. A click on the message opens no page of GemFingers.
 - Whoever has your unlocked phone and can pass Face ID or its passcode can approve.
 - The passkey belongs to the name of the Mac. After a new name of the Mac or of the tailnet, add the phone again.
 - For the address, Tailscale gets a certificate, so the name of your Mac and of your tailnet are in the public certificate log.
@@ -416,7 +416,7 @@ What this page does not cover:
 
 While the page is on and a phone is set up, you say what you want once, approve, and it runs. You do not have to write "go on" in the chat. This holds for commands and for changes of files that start programs, not for roles and internet addresses.
 
-Gemini sends the call, and the call waits for you, about 35 seconds. The Mac shows a message, and the page on the phone shows the request.
+Gemini sends the call, and the call waits for you, about 35 seconds. Gemini writes nothing during this time, so the Mac shows a message that says what waits, and the page on the phone shows the request.
 
 - **You approve:** the server checks everything again (level, role, checkpoint, what the command deletes), and the command runs in this call. The phone says "Approved. It runs now."
 - **You deny:** Gemini gets the answer that you denied it, and that it must not send it again unless you ask. For 8 seconds the same call gets this answer without a new question to you.

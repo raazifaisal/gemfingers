@@ -77,7 +77,11 @@ func newPhoneLab(t *testing.T, serve, before string, change func(l *phoneLab)) *
 	l.page = handler.(*remoteHandler).phone
 	l.page.tail = &tunnel.Tailnet{Program: program, Port: 8444, Local: phoneTestLocal}
 	l.page.awake = l.awake
-	l.page.notify = func() { l.notices.Add(1) }
+	l.page.notify = func(item runtime.Approval) {
+		if _, command := noticeOf(l.rt, item); command == "git push two" {
+			l.notices.Add(1)
+		}
+	}
 	l.page.say = func(text string) { l.said <- text }
 	if change != nil {
 		change(l)
