@@ -45,6 +45,7 @@ func TestANewChatFindsTheNote(t *testing.T) {
 	write(t, filepath.Join(ws, ".gitignore"), ".env\n")
 	shell(t, ws, "git init -q .")
 	text, now := contextNow(t, rt)
+	has(t, text, "▸") // Gemini follows it here, and not in the guide.
 	if now.Plan != nil || now.Note != nil || now.About != "" || now.Level != "build" || now.Role != "none" || now.Sandbox != rt.SandboxMode() {
 		t.Errorf("without a plan: %s", text)
 	}
