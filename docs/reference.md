@@ -22,7 +22,8 @@ gemfingers pair            The second way: make a client ID and secret for Gemin
 gemfingers pair --redirect ADDRESS   The same, and accept only this callback address
 gemfingers connections     Show who is connected or wants to connect, when it was last used, and when it ends
 gemfingers revoke          End every connection and delete the static Bearer token
-gemfingers serve           Start HTTP. Opens the UI if config is missing
+gemfingers serve           Open the app and serve this folder. Opens the form if config is missing
+gemfingers serve --plain   Print a log in the place of the app
 gemfingers serve --setup   Edit config, then start
 gemfingers serve --stdio   Same as stdio
 gemfingers stop            Stop the running HTTP server
@@ -41,17 +42,26 @@ gemfingers version         Print the version
 gemfingers init            Write the config from flags (needs --connect and --workspace)
 ```
 
-When `config.json` already exists, `gemfingers serve` starts the server and skips the setup UI. `gemfingers setup` and `gemfingers serve --setup` open it.
+When `config.json` already exists, `gemfingers serve` skips the setup UI. `gemfingers setup` and `gemfingers serve --setup` open it.
 
-A bare `gemfingers` opens the control panel in the terminal. It shows the state of the server and the use of each tool, and it changes the project, the level, the phones, the connection of Gemini, and every setting of `config set`. It works with the arrow keys, Enter and the mouse, and also when the server is stopped. Closing the panel does not stop the server. When you start the server from the panel, the panel ends and the server runs in that window until you press Ctrl+C or close the window. To open the panel again, run `gemfingers` in a second window. While a request waits, the key `o` on the page Status opens the console, where you approve it. The panel asks before it changes the level to wide.
+A bare `gemfingers` opens the control panel in the terminal. It shows the state of the server and the use of each tool, and it changes the project, the level, the phones, the connection of Gemini, and every setting of `config set`. It works with the arrow keys, Enter and the mouse, and also when the server is stopped. The panel serves no folder before you start that. When you are in a Git repository or in a project of your list, the first button on the page Status starts the server for it.
+
+`gemfingers serve` opens the same panel and serves the folder where you are, or the one of `--workspace`. It asks only when the folder is new. When a server runs already, it adds the folder to it. Without a terminal, for example with `nohup` or in a script, and with `--plain`, there is no panel: the server prints a log and serves the project that was chosen last.
+
+The server ends with the panel that started it, also when that window closes or the panel crashes. `q` asks before that. In a second window, closing the panel changes nothing. Warnings of the server are on the page Status.
+
+The page Live shows the last 30 calls of Gemini from their beginning, from the memory of the server. The page of Gemini shows them only when its answer is complete.
+
+ While a request waits, the key `o` on the page Status opens the console, where you approve it. The panel asks before it changes the level to wide.
 
 ## Choose a project
 
-Gemini works in one project folder at a time. The server keeps a list of the folders that you have chosen, and only you can add one: with `gemfingers open`, or with **Add a folder** on the page Projects of the panel. The same folders as for `workspace` are refused, such as your home folder.
+Gemini sees the folders that you serve now, at most 20, and works in one of them at a time. A new start serves one folder. The panel also keeps a list of all folders that you have chosen, and Gemini does not see it. Only you can add one: with `gemfingers serve`, `gemfingers open`, or **Add a folder** on the page Projects of the panel. The same folders as for `workspace` are refused, such as your home folder.
 
-- `gemfingers open` takes the folder where you are, `gemfingers open FOLDER` another one, and `gemfingers open NAME` one from the list.
-- In the panel, press Enter on a project to switch, and `x` to take one off the list. Its files stay.
-- Gemini can switch to a project on the list with `workspace_context`. The tool tells it to do this only when you ask for it. It sees the names of the projects, not their paths. When a folder on the list leads to another place now, such as through a link, only you can open it again.
+- `gemfingers serve` in a folder serves it beside the others. The present project and its commands go on.
+- `gemfingers open` switches to the folder where you are, `gemfingers open FOLDER` to another one, and `gemfingers open NAME` to one from the list. It is served then too.
+- In the panel, Enter on a project serves it, and Enter on a served one switches to it. `x` stops serving it, and on one that is not served it takes it off the list. Its files stay.
+- Gemini can switch to a served project with `workspace_context`. The tool tells it to do this when your request belongs to that project, and to ask when it is not sure. It sees the names of the projects, not their paths. When a folder on the list leads to another place now, such as through a link, only you can open it again.
 
 A running server ends its commands and starts again for the new project in the same terminal. Gemini stays connected. Requests that wait for you, approvals, and the active role end. The level never gets higher by a switch: `look` stays `look`, the time limit of `build` goes on, and `wide` ends. All settings, also `allow-hosts` and `check-command`, count for every project.
 
@@ -80,6 +90,8 @@ Nothing changes, and the server says why, when it was started with `--workspace`
 | Flag | Meaning |
 |---|---|
 | `--port` | HTTP listen port (default 7676) |
+| `--plain` | A log in the place of the app, for the project that was chosen last |
+| `--attached` | Like `--plain`, and the server ends when its standard input closes. The app starts it so |
 | `--listen-host` | HTTP listen address: an IP address or `localhost` |
 | `--stdio` | Same as `gemfingers stdio` |
 | `--setup` | Open the setup UI, then start |

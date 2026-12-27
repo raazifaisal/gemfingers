@@ -77,9 +77,10 @@ function card(item) {
   const box = document.createElement('article');
   box.className = 'card';
   add(box, 'h2', item.kind);
+  if (item.why) add(box, 'p', item.why, 'why');
   const facts = add(box, 'dl');
   let left;
-  for (const fact of [item.reason, item.folder, item.left, item.length]) {
+  for (const fact of [item.before, item.reason, item.folder, item.left, item.length]) {
     if (!fact) continue;
     const line = add(facts, 'dd', fact);
     if (fact === item.left) left = line;
@@ -155,12 +156,25 @@ function showLevels(state) {
   return true;
 }
 
+// showSteps is at the end of the page, so no button moves.
+let steps = '';
+
+function showSteps(list) {
+  const text = JSON.stringify(list || []);
+  if (text === steps) return;
+  steps = text;
+  $('live').hidden = !list;
+  $('steps').replaceChildren();
+  for (const step of list || []) add($('steps'), 'li', step);
+}
+
 async function load() {
   const state = await call('/state');
   cards.clear();
   $('requests').replaceChildren();
   showRequests(state.requests);
   showLevels(state);
+  showSteps(state.steps);
 }
 
 // look asks for news without a tap.
@@ -183,6 +197,7 @@ async function look() {
   offline = false;
   const news = showRequests(state.requests);
   if (showLevels(state) || news) moved();
+  showSteps(state.steps);
 }
 
 // watch looks every 3 seconds, but only while the page is visible.

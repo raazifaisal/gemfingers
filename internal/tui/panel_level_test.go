@@ -154,8 +154,8 @@ func TestTheConsoleOpensWhileSomethingWaits(t *testing.T) {
 
 func TestTheStartSaysWhatTheWindowDoes(t *testing.T) {
 	for language, want := range map[string][]string{
-		"en": {"stops when you press Ctrl+C here or close the window", "run gemfingers in a second window"},
-		"zh": {"或者关闭这个窗口，服务就会停止", "在另一个窗口运行gemfingers"},
+		"en": {"The server runs until you stop it or close this app."},
+		"zh": {"在你停止服务或关闭这个应用之前"},
 	} {
 		for _, connect := range []string{"local", "tailscale"} {
 			f := pretendServer(t)

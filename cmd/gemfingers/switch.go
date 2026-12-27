@@ -26,6 +26,7 @@ type carried struct {
 	From     string    `json:"from"`  // The project before. It comes back when the new one cannot be used.
 	Level    string    `json:"level"` // At the end of the old one.
 	Until    time.Time `json:"until,omitzero"`
+	Served   []string  `json:"served,omitempty"`   // The folders that the owner serves.
 	NoBearer bool      `json:"noBearer,omitempty"` // The owner has revoked the static token.
 }
 
@@ -67,6 +68,19 @@ func (c *carried) into(cfg config.Config) (config.Config, error) {
 	}
 	cfg.Workspace = c.From
 	return cfg, nil
+}
+
+// served are the folders that are still the ones that the owner has chosen.
+func (c *carried) served() (folders []string) {
+	if c == nil {
+		return nil
+	}
+	for _, one := range c.Served {
+		if settings.CheckChosen(one) == nil {
+			folders = append(folders, one)
+		}
+	}
+	return folders
 }
 
 // until is the end of the level, when it had one.

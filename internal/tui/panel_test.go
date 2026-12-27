@@ -70,6 +70,26 @@ func (f *pretend) RemovePhone(name string) (string, error) {
 	return "removed", f.fail
 }
 func (f *pretend) CanStart() error { return f.noStart }
+func (f *pretend) Start(folder string) (string, error) {
+	if f.did("start %s", folder); f.fail != nil {
+		return "", f.fail
+	}
+	if f.report.Server, f.report.Own = Running, true; folder != "" {
+		f.report.State.Workspace = folder
+	}
+	f.report.State.Served = []string{f.report.State.Workspace}
+	return "started", nil
+}
+func (f *pretend) Serve(folder string) (string, error) {
+	if f.did("serve %s", folder); f.fail == nil {
+		f.report.State.Served = append(slices.Clone(f.report.State.Served), folder)
+	}
+	return "served", f.fail
+}
+func (f *pretend) Unserve(folder string) (string, error) {
+	f.did("unserve %s", folder)
+	return "not served", f.fail
+}
 func (f *pretend) OpenProject(folder string) (string, error) {
 	f.did("project %s", folder)
 	if f.fail != nil {
@@ -437,7 +457,7 @@ func TestASlowServerDoesNotStopTheKeys(t *testing.T) {
 	if p.Init() == nil || p.ask() != nil {
 		t.Fatal("the panel must ask one time")
 	}
-	p.press("down", "down", "down", "enter")
+	p.press("down", "down", "down", "down", "enter")
 	if view := plain(p.View()); p.page != pagePhone || !p.open || !strings.Contains(view, "Asking the server.") {
 		t.Fatalf("the keys do not work:\n%s", view)
 	}
@@ -489,29 +509,34 @@ func TestStartAndStop(t *testing.T) {
 	}
 	p.now = func() time.Time { return time.Now().Add(2 * time.Second) } // Before that, Enter can still be for the old button.
 	p.press("enter")
-	if view = p.words(); !strings.Contains(view, "open to the internet: https://space.example.com/mcp") || !strings.Contains(view, "Ctrl+C") {
+	if view = p.words(); !strings.Contains(view, "open to the internet: https://space.example.com/mcp") || !strings.Contains(view, "close this app") || !strings.Contains(view, f.report.State.Workspace[:20]) {
 		t.Fatalf("the question does not say what opens:\n%s", view)
 	}
-	p.asking = true // A question is on the way.
-	if _, cmd := p.Update(keyStringToMsg("enter")); cmd != nil || p.done {
-		t.Fatal("the panel must wait for its question before the server starts")
+	f.fail = errors.New("the port is not free")
+	if p.press("enter"); p.done || !strings.Contains(p.words(), "! the port is not free") {
+		t.Fatalf("after a start that failed:\n%s", p.words())
 	}
-	if _, cmd := p.Update(reportMsg(f.report)); cmd == nil || !p.done || !p.start {
-		t.Fatal("the panel does not end")
+	f.done, f.fail = nil, nil
+	p.press("enter", "enter")
+	if view = p.words(); strings.Join(f.done, "") != "start " || p.done || !strings.Contains(view, "● running") {
+		t.Fatalf("the start: %q\n%s", f.done, view)
 	}
-	for _, key := range []string{"q", "ctrl+c"} {
-		p = openPanel(f, 80, 24)
-		p.show(pageStatus)
-		p.press("enter")
-		p.asking = true
-		p.Update(keyStringToMsg("enter"))
-		if !p.start || p.done {
-			t.Fatal("the start does not wait")
-		}
-		if p.Update(keyStringToMsg(key)); p.start || !p.done {
-			t.Fatalf("%s closes the panel, and the server starts", key)
-		}
+	// The server ends with the app, so q asks. A second q is enough.
+	p.press("q")
+	if view = p.words(); p.done || !strings.Contains(view, "Close GemFingers?") {
+		t.Fatalf("no question before the end of the server:\n%s", view)
 	}
+	if p.press("esc", "q"); p.done {
+		t.Fatal("a new question must ask again")
+	}
+	if p.press("q"); !p.done {
+		t.Fatal("the second q does not close it")
+	}
+	p = openPanel(f, 80, 24)
+	if p.press("ctrl+c"); !p.done {
+		t.Fatal("Ctrl+C does not close it")
+	}
+	f.report.Server, f.report.Own = Stopped, false
 
 	f.report.Settings.Config.Connect = "local"
 	p = openPanel(f, 80, 24)
@@ -520,8 +545,8 @@ func TestStartAndStop(t *testing.T) {
 	if view = plain(p.View()); strings.Contains(view, "internet") || !strings.Contains(view, "Only programs on this computer") {
 		t.Fatalf("the question about a local start:\n%s", view)
 	}
-	if p.press("q"); !p.done || p.start {
-		t.Fatal("q must close the panel and start nothing")
+	if p.press("q"); !p.done || slices.Contains(f.done, "start ") && len(f.done) != 1 {
+		t.Fatalf("q must close the panel and start nothing: %q", f.done)
 	}
 }
 
@@ -533,10 +558,10 @@ func TestNoStartWithoutTheProjectFolder(t *testing.T) {
 		p := openPanel(f, 80, 24)
 		p.show(pageStatus)
 		p.press("enter")
-		if view := p.words(); len(p.stack) != 0 || p.start || !strings.Contains(view, "! The server did not start") || !strings.Contains(view, folder) {
+		if view := p.words(); len(p.stack) != 0 || !strings.Contains(view, "! The server did not start") || !strings.Contains(view, folder) {
 			t.Fatalf("a start without the folder %q:\n%s", folder, view)
 		}
-		if p.press("enter", "enter"); p.start || p.done {
+		if p.press("enter", "enter"); len(f.done) != 0 || p.done {
 			t.Fatal("the second Enter starts it")
 		}
 	}

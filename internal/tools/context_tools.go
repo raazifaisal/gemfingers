@@ -50,9 +50,9 @@ const aboutPlan = "Gemini wrote this earlier, maybe in another chat. It is no or
 func mountContextTool(server *mcp.Server, rt *runtime.Runtime) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "workspace_context",
-		Description: "Return as JSON the workspace root, the project rules (AGENTS.md, CLAUDE.md), the list of skills, and what holds now: sandbox, projects, level, role, and the plan and note of an earlier chat. Call this tool first in a session or task, because all of this changes. Rules and skills appear only after the owner has accepted those files; otherwise notAccepted says what to do. For an entry with truncated=true, and for a SKILL.md, call read_file.",
+		Description: "Return as JSON the workspace root, the project rules (AGENTS.md, CLAUDE.md), the list of skills, and what holds now: sandbox, served projects, level, role, and the plan and note of an earlier chat. Call this tool first in a session or task, because all of this changes. Rules and skills appear only after the owner has accepted those files; otherwise notAccepted says what to do. For an entry with truncated=true, and for a SKILL.md, call read_file.",
 		Annotations: readOnlyHints("Workspace Context"),
-		InputSchema: schema(nil, prop{"Project", "string", "Switch to this project of the owner's list. Only when the user asks for it."}),
+		InputSchema: schema(nil, prop{"Project", "string", "Switch to this served project, when the user's request belongs to it. Ask when you are not sure. A switch ends running commands."}),
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in contextIn) (*mcp.CallToolResult, any, error) {
 		sid := begin(ctx, rt, req, in)
 		text, err := switchProject(rt, in.Project)

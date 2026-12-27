@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -180,7 +181,8 @@ func HandlerWith(rt *runtime.Runtime, opt Options) http.Handler {
 		rt.SetWebApproval(true, console)
 	}
 	bearer := &staticBearer{token: strings.TrimSpace(opt.BearerToken)}
-	owner := about{rt: rt, opt: opt, address: base + "/mcp", console: console, bearer: bearer, turn: &turning{moved: opt.Restart.Did}}
+	owner := about{rt: rt, opt: opt, address: base + "/mcp", console: console, bearer: bearer, turn: &turning{moved: opt.Restart.Did, served: slices.Clone(opt.Restart.Served)}}
+	owner.turn.serveLocked(rt.Root())
 	rt.SetProjects(owner.forGemini())
 	mgr := codemode.NewManager()
 	if rt != nil {
@@ -205,7 +207,7 @@ func HandlerWith(rt *runtime.Runtime, opt Options) http.Handler {
 		if cachedSrv == nil || cachedInstr != instr {
 			cachedInstr = instr
 			cachedSrv = newServerWithManager(rt, mgr, instr)
-			cachedSrv.AddReceivingMiddleware(checkAgain(accepted), endSessions(rt), showSteps(provider), requests.follow, owner.waitForSwitch)
+			cachedSrv.AddReceivingMiddleware(checkAgain(accepted), endSessions(rt), showSteps(provider), requests.follow, owner.waitForSwitch, noteClient(rt))
 		}
 		return cachedSrv
 	}, &mcp.StreamableHTTPOptions{JSONResponse: true, SessionTimeout: opt.sessionTimeout()})
@@ -320,6 +322,25 @@ func checkAgain(accepted func(header string) bool) mcp.Middleware {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			if extra := req.GetExtra(); extra != nil && !accepted(extra.Header.Get("Authorization")) {
 				return nil, errors.New("This connection has ended. The owner must run: gemfingers pair --auto. Then press Connect in Gemini again")
+			}
+			return next(ctx, method, req)
+		}
+	}
+}
+
+// noteClient writes into the call log, once, what the first client says that it can do.
+// So the owner sees whether Gemini could show a page of this server.
+func noteClient(rt *runtime.Runtime) mcp.Middleware {
+	var once sync.Once
+	return func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+			if session, ok := req.GetSession().(*mcp.ServerSession); ok && method == "tools/call" {
+				if about := session.InitializeParams(); about != nil {
+					text, err := json.Marshal(map[string]any{"client": about.ClientInfo, "protocol": about.ProtocolVersion, "can": about.Capabilities})
+					if err == nil && len(text) <= 4<<10 {
+						once.Do(func() { rt.Record("", "client", string(text), "", false) })
+					}
+				}
 			}
 			return next(ctx, method, req)
 		}
@@ -521,13 +542,10 @@ func (h *remoteHandler) announcePairing() (stop func()) {
 
 // command runs what the owner types in another terminal.
 func (h *remoteHandler) command(name string, args url.Values) (string, error) {
+	if text, known, err := h.shared(name, args); known {
+		return text, err
+	}
 	switch name {
-	case "state":
-		return h.state().JSON()
-	case "level":
-		return changeLevel(h.rt, args)
-	case "open":
-		return h.open(args.Get("folder"))
 	case "disconnect":
 		return h.login.DisconnectOne(args.Get("id"))
 	case "pair":

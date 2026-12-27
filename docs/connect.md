@@ -123,7 +123,7 @@ sequenceDiagram
     Gemini->>Hands: MCP tools
 ```
 
-1. Keep `gemfingers serve` running. In a second terminal, run `gemfingers`. The control panel opens. Choose **Gemini**, then **Connect Gemini**. For 15 minutes, Gemini can connect with the address only.
+1. Start the server in the panel (`gemfingers`, or `gemfingers serve` in your project). Choose **Gemini**, then **Connect Gemini**. For 15 minutes, Gemini can connect with the address only.
 2. After that, open [gemini.google.com/customize/connectors](https://gemini.google.com/customize/connectors) → **+ Custom**. Paste the address from the panel. Enter copies it. Leave everything else empty.
 3. Press Connect. A page of your own server opens. It shows a code of 8 letters and digits, when the request started, and the callback address: the place that gets the access.
 4. The panel shows "Gemini wants to connect" with the same code. Press Enter on it, compare the code, and choose **Approve**. **Approve only the code that your browser shows.** Everybody who knows your address can ask in these 15 minutes, and each request has its own code. Deny a request that is not yours.

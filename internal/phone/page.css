@@ -22,6 +22,10 @@ button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); bor
 button.main { border-color: var(--main); background: var(--main); color: var(--on-main); font-weight: 600; }
 button:disabled { opacity: .5; }
 :focus-visible { outline: 3px solid #4a90d9; outline-offset: 2px; }
+.why { font-weight: 600; overflow-wrap: anywhere; }
+#live { margin-top: 24px; }
+#steps { margin: 0; padding: 0; list-style: none; color: var(--soft); font-size: 14px; }
+#steps li { padding: 4px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .pair { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
 #level { margin-top: 24px; padding: 12px; border: 1px solid var(--info-edge); border-radius: 6px; background: var(--info); }
 button small { display: block; }

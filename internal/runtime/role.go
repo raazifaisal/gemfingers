@@ -135,7 +135,7 @@ func (rt *Runtime) DraftRole(sessionID, text string) (string, error) {
 	item := Approval{
 		ID: secret(9), SessionID: sessionID, Kind: KindRole, Text: r.Text, Reason: reason,
 		Created: time.Now().Format("15:04:05"), Expires: wallClock().Add(draftTTL),
-		owner: owner, workspace: rt.Root(), draft: r.Name,
+		owner: owner, workspace: rt.Root(), draft: r.Name, brief: rt.briefFor(r.Text),
 	}
 	if rt.approvals == nil {
 		rt.approvals = map[string]Approval{}

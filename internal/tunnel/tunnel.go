@@ -227,8 +227,30 @@ func CurrentFunnelURL() string {
 	return FunnelURLFromStatus(raw)
 }
 
+// linkFinder watches the output of Tailscale for the page on which the owner allows
+// Funnel for the first time. Tailscale waits until he has done it.
+type linkFinder struct {
+	tell func(url string)
+	text []byte
+	done bool
+}
+
+var allowFunnel = regexp.MustCompile(`(https://login\.tailscale\.com/\S+)\s`)
+
+func (l *linkFinder) Write(p []byte) (int, error) {
+	if !l.done {
+		l.text = append(l.text, p...)
+		if found := allowFunnel.FindSubmatch(l.text); found != nil {
+			l.done, l.text = true, nil
+			l.tell(string(found[1]))
+		}
+	}
+	return len(p), nil
+}
+
 // EnableFunnel runs `tailscale funnel --bg --yes <port>` and returns the https URL.
-func EnableFunnel(port int) (string, error) {
+// The end of ctx ends Tailscale too.
+func EnableFunnel(ctx context.Context, port int) (string, error) {
 	path := FindTailscale()
 	if path == "" {
 		return "", &config.Error{Msg: i18n.T("err.no_tailscale", map[string]any{"install": i18n.T("install.tailscale", nil)})}
@@ -236,7 +258,8 @@ func EnableFunnel(port int) (string, error) {
 	_ = os.MkdirAll(config.Dir(), 0o700)
 	logPath := filepath.Join(config.Dir(), "tailscale.log")
 	run := func(stream bool, args ...string) (string, int, error) {
-		cmd := exec.Command(path, args...)
+		cmd := exec.CommandContext(ctx, path, args...)
+		cmd.WaitDelay = 2 * time.Second
 		var buf bytes.Buffer
 		logFile := &logfile.File{Path: logPath}
 		defer logFile.Close()
@@ -244,7 +267,9 @@ func EnableFunnel(port int) (string, error) {
 		// A log that cannot be written must not stop the output to buf.
 		writers := []io.Writer{&buf, ignoreErrors{logFile}}
 		if stream {
-			writers = append(writers, os.Stdout)
+			writers = append(writers, os.Stdout, &linkFinder{tell: func(url string) { // The app shows only stderr.
+				fmt.Fprintln(os.Stderr, i18n.T("cli.allow_funnel", map[string]any{"url": url}))
+			}})
 		}
 		mw := io.MultiWriter(writers...)
 		cmd.Stdout = mw
@@ -505,6 +530,7 @@ type PrepareOptions struct {
 	CFToken  string
 	Protocol string
 	ProxyURL string
+	Alive    context.Context // Nil, or its end stops the start.
 }
 
 // ResolveCloudflareEffective merges runtime flags, env vars, and ~/.gemfingers/cloudflare.json.
@@ -569,6 +595,10 @@ func Prepare(cfg config.Config) (config.Config, *Handle, error) {
 
 // PrepareWithOptions checks tools and opens a tunnel or funnel with optional Cloudflare overrides.
 func PrepareWithOptions(cfg config.Config, opts PrepareOptions) (config.Config, *Handle, error) {
+	ctx := opts.Alive
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if err := RequireTools(cfg); err != nil {
 		return cfg, nil, err
 	}
@@ -586,7 +616,7 @@ func PrepareWithOptions(cfg config.Config, opts PrepareOptions) (config.Config, 
 			if Named(cfg.PublicBaseURL) {
 				prefDomain = cfg.PublicBaseURL
 			}
-			opened, err := StartNamedTunnel(context.Background(), NamedTunnelOptions{
+			opened, err := StartNamedTunnel(ctx, NamedTunnelOptions{
 				Token:           effective.Token,
 				PreferredDomain: prefDomain,
 				PreferredPort:   cfg.ListenPort,
@@ -635,7 +665,7 @@ func PrepareWithOptions(cfg config.Config, opts PrepareOptions) (config.Config, 
 		}
 		var handle *Handle
 		if NeedsAutoTunnel(cfg) {
-			opened, err := StartQuickTunnelWithOptions(context.Background(), QuickTunnelOptions{
+			opened, err := StartQuickTunnelWithOptions(ctx, QuickTunnelOptions{
 				Port:      cfg.ListenPort,
 				Protocol:  effective.Protocol,
 				ProxyURL:  effective.Proxy,
@@ -670,7 +700,7 @@ func PrepareWithOptions(cfg config.Config, opts PrepareOptions) (config.Config, 
 		cfg.ListenPort = port
 	}
 	if NeedsFunnel(cfg) {
-		url, err := EnableFunnel(cfg.ListenPort)
+		url, err := EnableFunnel(ctx, cfg.ListenPort)
 		if err != nil {
 			return cfg, nil, err
 		}

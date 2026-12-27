@@ -104,7 +104,7 @@ func (rt *Runtime) needsOwner(id, where, call, what, refused, end string) error 
 	return &ownerNeeded{
 		id:        id,
 		refused:   toolerr.Newf("%s Ask the owner to %s. Then send exactly the same %s again within 5 minutes.%s", refused, how, call, end),
-		undecided: toolerr.Newf("The owner has not decided yet about %s. Tell him to %s, and then to write \"go on\". Then send exactly the same %s again.", what, how, call),
+		undecided: toolerr.Newf("The owner has not decided yet about %s. Tell him in one sentence what it is for. Tell him to %s, and then to write \"go on\". Then send exactly the same %s again.", what, how, call),
 	}
 }
 

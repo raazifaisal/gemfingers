@@ -57,6 +57,8 @@ type Runtime struct {
 	roles              roles
 	waits              waits
 	projects           Projects
+	stepsMu            sync.Mutex
+	steps              []*Step
 	pusher             Pusher // Nil: no push by the server.
 
 	sandboxMu   sync.Mutex

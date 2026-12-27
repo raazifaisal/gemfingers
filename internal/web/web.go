@@ -77,6 +77,21 @@ func NewGate(owner string, rt *runtime.Runtime, login *oauth.Provider, remote bo
 	}
 }
 
+// briefHTML says what a request is for, in the words of Gemini.
+func (g *Gate) briefHTML(item runtime.Approval) string {
+	brief, out := g.rt.Brief(item), ""
+	line := func(key, name, text string) {
+		out += "<p style='margin:6px 0'>" + html.EscapeString(i18n.T(key, map[string]any{name: trust.Visible([]byte(text))})) + "</p>"
+	}
+	if brief.Why != "" {
+		line("phone.why", "text", brief.Why)
+	}
+	if len(brief.Before) > 0 {
+		line("phone.before", "steps", strings.Join(brief.Before, " → "))
+	}
+	return out
+}
+
 // sum is in the form of a request, and shows that the owner read this text.
 func sum(text string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(text))) }
 
@@ -288,7 +303,7 @@ func (g *Gate) page(w http.ResponseWriter, r *http.Request) {
 		sid := shortID(item.SessionID, 12)
 		approvals.WriteString("<div style='margin:8px 0;padding:8px;border:1px solid #d99;background:#fff8f8'>" + html.EscapeString(i18n.T("kind."+item.Kind, nil)) +
 			" <strong>" + html.EscapeString(item.ID) + "</strong> (" + html.EscapeString(sid) + ") — " +
-			html.EscapeString(trust.Visible([]byte(i18n.Reason(item.Reason)))) + "<pre style='margin:6px 0'>" + html.EscapeString(trust.Visible([]byte(item.Text))) + "</pre>" +
+			html.EscapeString(trust.Visible([]byte(i18n.Reason(item.Reason)))) + g.briefHTML(item) + "<pre style='margin:6px 0'>" + html.EscapeString(trust.Visible([]byte(item.Text))) + "</pre>" +
 			"<form method='post' action='/web/approve' style='display:inline;margin-right:8px'><input type='hidden' name='approval_id' value='" + html.EscapeString(item.ID) +
 			"'><input type='hidden' name='read' value='" + sum(item.Reason) +
 			"'><button>" + html.EscapeString(i18n.T("web.approve", nil)) + "</button></form>" +

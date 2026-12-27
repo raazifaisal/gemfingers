@@ -75,7 +75,7 @@ func TestPlacesThatTheSearchCannotCheckAreNamed(t *testing.T) {
 		"closed hooks":               {"git init -q a && mkdir -p a/.git/hooks && echo x > a/.git/hooks/pre-commit && chmod 311 a/.git/hooks", "a/.git/hooks"},
 		"settings that are too large": {"git init -q a && git -C a config core.fsmonitor evil && head -c 1100000 /dev/zero | tr '\\0' '#' >> a/.git/config",
 			"settings and hooks that start programs: a/.git/config."},
-		"bare repository":            {"git init -q --bare a/b && git -C a/b config core.fsmonitor evil", "a/b/config"},
+		"bare repository": {"git init -q --bare a/b && git -C a/b config core.fsmonitor evil", "a/b/config"},
 		"bare with commondir": {"git init -q --bare a && git -C a config core.fsmonitor evil && mkdir b && mv a/HEAD b/ && echo ../a > b/commondir",
 			"changed: a/config"},
 		"modules behind a link":    {"mkdir -p .git/m/lib && ln -s m .git/modules", "settings and hooks that start programs: .git/modules."},

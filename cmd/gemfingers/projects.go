@@ -73,7 +73,15 @@ func openProject(folder string) (string, error) {
 	return "", errors.New(i18n.T("panel.no_answer", nil))
 }
 
+// removeProject takes a folder off the list, and first away from Gemini.
 func removeProject(folder string) (string, error) {
+	if s, err := instance.AskState(answerTime); err == nil {
+		if served, ok := config.KnownProject(s.Served, folder); ok {
+			if _, err := instance.ControlFor(answerTime, "unserve", url.Values{"folder": {served}}); err != nil {
+				return "", err
+			}
+		}
+	}
 	if err := settings.RemoveProject(folder); err != nil {
 		return "", err
 	}

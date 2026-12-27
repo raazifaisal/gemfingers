@@ -30,6 +30,8 @@ When starting a session or task with this MCP server, call workspace_context fir
 
 Pass absolute paths inside the configured workspace directory (see the workspace root path below); file and search tools are confined to that workspace and deny sensitive credential paths. run_command starts in the configured workspace.
 
+The owner sees nothing in this chat while you work. So before each new stage of a longer task, write one short sentence about what you do next and why.
+
 Each of your steps costs seconds, a tool call only milliseconds. So send independent reads and searches in ONE step: several calls at once, or read_file with Paths. For three or more steps of reading and searching, send ONE execute script with gather.
 
 Use code_outline before reading many whole files, git_history for old versions, check for tests, and run_command for builds and git.
@@ -161,7 +163,7 @@ type empty struct{}
 
 // Mount registers the core tools. mgr has the scripts that MountCode starts.
 func Mount(server *mcp.Server, rt *runtime.Runtime, mgr *codemode.Manager) {
-	server.AddReceivingMiddleware(logCalls(rt), adviseOneStep(rt), refuseBadArgs(rt))
+	server.AddReceivingMiddleware(showLive(rt), logCalls(rt), adviseOneStep(rt), refuseBadArgs(rt))
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "read_file",
 		Description: "Read text files (with line numbers, up to 800 lines or 46080 bytes each) or an image (up to 5 MB) in the owner's local project workspace. Read several files in ONE step with Paths: a step costs seconds, a call milliseconds. Prefer this over shell cat.",
@@ -274,7 +276,7 @@ func Mount(server *mcp.Server, rt *runtime.Runtime, mgr *codemode.Manager) {
 		Annotations: writeHints("Run Shell Command", false, true),
 		InputSchema: schema([]string{"CommandLine", "toolSummary", "WaitMsBeforeAsync"},
 			prop{"CommandLine", "string", "Exact command line. Send git push alone."},
-			prop{"toolSummary", "string", "Short noun phrase describing the command."},
+			prop{"toolSummary", "string", "What this command is for, in a short phrase. The owner reads it live and when he approves."},
 			prop{"WaitMsBeforeAsync", "integer", "Hint from 500 to 10000. The server may wait longer."},
 			prop{"IsDaemon", "boolean", "True for a process that should stay running, such as a dev server."},
 			prop{"NeedsInput", "boolean", "True for a command that asks questions; answer with manage_task send_input. Otherwise the command gets no input."},

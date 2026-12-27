@@ -62,7 +62,7 @@ func TestANewChatFindsTheNote(t *testing.T) {
 	if _, err := ManagePlan(rt, PlanIn{Action: "set", Note: "Done: a, new. Next: c"}); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(20 * time.Millisecond) // On Linux, the clock of the files has steps of some milliseconds.
+	time.Sleep(20 * time.Millisecond)                               // On Linux, the clock of the files has steps of some milliseconds.
 	shell(t, ws, "echo three > c.txt; touch -t 202001010000 c.txt") // A false time does not hide it.
 	if text, now = contextNow(t, rt); now.Plan.Goal != "Repair" || *now.Plan.Changed != 3 || *now.Note.Changed != 1 {
 		t.Errorf("after three changes, one of them after the new note: %s", text)

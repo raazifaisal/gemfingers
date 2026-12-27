@@ -2,6 +2,7 @@ package phone
 
 import (
 	"bytes"
+	"cmp"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,7 @@ import (
 
 	"gemfingers/internal/i18n"
 	"gemfingers/internal/runtime"
+	"gemfingers/internal/trust"
 	"gemfingers/internal/web"
 )
 
@@ -184,15 +186,39 @@ func fail(w http.ResponseWriter, err error) {
 }
 
 type state struct {
-	Level    string  `json:"level"`
-	Stops    string  `json:"stops,omitempty"` // What a change to Look ends.
-	Levels   []thing `json:"levels"`
-	Requests []thing `json:"requests"`
+	Level    string   `json:"level"`
+	Stops    string   `json:"stops,omitempty"` // What a change to Look ends.
+	Levels   []thing  `json:"levels"`
+	Requests []thing  `json:"requests"`
+	Steps    []string `json:"steps,omitempty"` // What Gemini does now, the newest step first.
+}
+
+// steps are the last calls of Gemini.
+func (p *Page) steps() (lines []string) {
+	const most = 8
+	for _, step := range p.rt.Steps() {
+		if len(lines) == most {
+			break
+		}
+		mark := "✓"
+		switch {
+		case step.End.IsZero():
+			mark = "▸"
+		case step.Failed:
+			mark = "✗"
+		}
+		text := strings.Join(strings.Fields(p.rt.ForLog(cmp.Or(step.Text, step.Tool))), " ")
+		if letters := []rune(text); len(letters) > 140 {
+			text = string(letters[:139]) + "…"
+		}
+		lines = append(lines, mark+" "+step.Start.Local().Format("15:04:05")+" "+trust.Visible([]byte(text)))
+	}
+	return lines
 }
 
 func (p *Page) state() state {
 	now, until := p.rt.Level()
-	s := state{Levels: p.levels(), Requests: p.requests(), Level: i18n.T("phone.level_"+now.String(), nil)}
+	s := state{Levels: p.levels(), Requests: p.requests(), Steps: p.steps(), Level: i18n.T("phone.level_"+now.String(), nil)}
 	if !until.IsZero() {
 		s.Level += ", " + p.left(until)
 	}

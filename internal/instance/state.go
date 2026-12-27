@@ -18,9 +18,12 @@ import (
 type State struct {
 	Connect   string `json:"connect"`
 	Workspace string `json:"workspace"`
-	Switching bool   `json:"switching,omitempty"` // It starts again for another project in a moment.
-	Address   string `json:"address"`             // For Gemini, or in local mode for the programs of this computer.
-	Console   string `json:"console"`
+	// Served are the folders between which Gemini can choose, with Workspace.
+	Served    []string `json:"served,omitempty"`
+	Switching bool     `json:"switching,omitempty"` // It starts again for another project in a moment.
+	Address   string   `json:"address"`             // For Gemini, or in local mode for the programs of this computer.
+	Console   string   `json:"console"`
+	Steps     []Step   `json:"steps,omitempty"` // The last calls of Gemini, the newest one first.
 
 	Level string    `json:"level"`
 	Until time.Time `json:"until,omitzero"` // Zero: the level has no end.
@@ -49,6 +52,14 @@ type State struct {
 // N is the full number in each of these lists. First has at most MostItems, and
 // MostCommands for commands: control cuts an answer at maxAnswer.
 type (
+	// Step is one of them. End is zero while it runs.
+	Step struct {
+		Start  time.Time `json:"start"`
+		End    time.Time `json:"end,omitzero"`
+		Tool   string    `json:"tool"`
+		Text   string    `json:"text,omitempty"`
+		Failed bool      `json:"failed,omitempty"`
+	}
 	// Commands are running commands, one line of each.
 	Commands struct {
 		N     int      `json:"n"`
@@ -81,7 +92,9 @@ type (
 		First []Request `json:"first,omitempty"`
 	}
 	// Request is one of them: its kind, such as "command", and its first line.
+	// Why is what Gemini says that the request is for.
 	Request struct {
+		Why  string `json:"why,omitempty"`
 		Kind string `json:"kind"`
 		Text string `json:"text"`
 	}

@@ -182,6 +182,8 @@ func (p *Page) Add(name string) (Invitation, error) {
 type thing struct {
 	ID     string `json:"id"`
 	Kind   string `json:"kind"`
+	Why    string `json:"why,omitempty"`    // The words of Gemini, so it is not in the hash.
+	Before string `json:"before,omitempty"` // The steps before it.
 	Reason string `json:"reason,omitempty"`
 	Folder string `json:"folder,omitempty"`
 	Left   string `json:"left,omitempty"`
@@ -213,6 +215,13 @@ func (p *Page) requests() []thing {
 			ID: item.ID, Kind: i18n.T("kind."+item.Kind, nil), Folder: folder, Check: true,
 			Reason: trust.Visible([]byte(i18n.Reason(item.Reason))), Text: trust.Visible([]byte(item.Text)),
 			reason: item.Reason,
+		}
+		brief := p.rt.Brief(item)
+		if brief.Why != "" {
+			t.Why = i18n.T("phone.why", map[string]any{"text": trust.Visible([]byte(brief.Why))})
+		}
+		if len(brief.Before) > 0 {
+			t.Before = i18n.T("phone.before", map[string]any{"steps": trust.Visible([]byte(strings.Join(brief.Before, " → ")))})
 		}
 		if item.Kind == runtime.KindHost {
 			t.Reason = i18n.T("phone.host_reason", nil)

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"gemfingers/internal/instance"
 )
 
@@ -16,10 +18,11 @@ func TestProjectsInThePanel(t *testing.T) {
 	f := pretendServer(t)
 	one, two := "/code/one", "/code/two"
 	f.report.Settings.Config.Workspace, f.report.Settings.Config.Projects = one, []string{one, two}
+	f.report.State.Served = []string{one, two}
 	f.report.State.Workspace, f.report.State.Running = one, instance.Commands{N: 1, First: []string{"npm test"}}
 	p := openPanel(f, 100, 40)
 	p.show(pageProjects)
-	if view := plain(p.View()); !strings.Contains(view, "● one  (now)") || !strings.Contains(view, "○ two") || strings.Contains(view, "x remove") || strings.Contains(view, "Enter switch") {
+	if view := plain(p.View()); !strings.Contains(view, "● one  (now)") || !strings.Contains(view, "● two  (served)") || strings.Contains(view, "x stop") || strings.Contains(view, "Enter switch") {
 		t.Fatalf("the list:\n%s", view)
 	}
 	// A command runs, so the panel asks. The first answer changes nothing.
@@ -40,7 +43,15 @@ func TestProjectsInThePanel(t *testing.T) {
 	}
 	f.done, f.report.State.Running = nil, instance.Commands{}
 	p.show(pageProjects)
-	p.press("up", "x", "left", "enter")
+	if p.press("up", "x"); !slices.Equal(f.done, []string{"unserve " + one}) {
+		t.Fatalf("x on a served project: %q", f.done)
+	}
+	f.done, f.report.State.Served = nil, []string{two}
+	p.run(p.ask())
+	if view := plain(p.View()); !strings.Contains(view, "○ one") || !strings.Contains(view, "Enter serve") {
+		t.Fatalf("a project that is not served:\n%s", view)
+	}
+	p.press("x", "left", "enter")
 	if !slices.Equal(f.done, []string{"off " + one}) {
 		t.Fatalf("the removal: %q", f.done)
 	}
@@ -48,7 +59,7 @@ func TestProjectsInThePanel(t *testing.T) {
 	f.done, f.folder = nil, "/code/three"
 	p.show(pageProjects)
 	add := func() { p.press("down", "down", "down", "enter") }
-	if add(); !slices.Equal(f.done, []string{"project /code/three"}) {
+	if add(); !slices.Equal(f.done, []string{"serve /code/three"}) {
 		t.Fatalf("a new folder: %q\n%s", f.done, plain(p.View()))
 	}
 	f.done, f.noFolder = nil, ErrNothingChosen
@@ -66,7 +77,7 @@ func TestProjectsInThePanel(t *testing.T) {
 		t.Fatalf("no error at the field:\n%s", plain(p.View()))
 	}
 	f.done, f.fail = nil, nil
-	if p.press("enter"); !slices.Equal(f.done, []string{"project /code/my shop"}) || len(p.stack) != 0 {
+	if p.press("enter"); !slices.Equal(f.done, []string{"serve /code/my shop"}) || len(p.stack) != 0 {
 		t.Fatalf("a dragged path: %q", f.done)
 	}
 }
@@ -139,5 +150,71 @@ func TestTheSetupFormOpensTheFolderWindow(t *testing.T) {
 	problem = errors.New("no window")
 	if open(); !strings.Contains(m.errText, "Type the path") {
 		t.Errorf("without a window: %q", m.errText)
+	}
+}
+
+// "gemfingers" serves nothing by itself. "gemfingers serve" serves the folder at once,
+// and a folder that is new only after a question.
+func TestWhatTheAppDoesWhenItOpens(t *testing.T) {
+	const saved, known, fresh = "/code/saved", "/code/known", "/code/fresh"
+	for name, c := range map[string]struct {
+		opening Opening
+		server  Server
+		done    string // Before a key.
+		after   string // After Enter.
+		view    string
+	}{
+		"no wish":               {Opening{}, Stopped, "", "", "Start the server for saved"},
+		"in a project":          {Opening{Here: known}, Stopped, "", "", "Start the server for known"},
+		"serve the saved one":   {Opening{Start: true}, Stopped, "start ", "", "started"},
+		"serve the same one":    {Opening{Start: true, Here: saved}, Stopped, "start ", "", "started"},
+		"serve a known one":     {Opening{Start: true, Here: known}, Stopped, "start " + known, "", "started"},
+		"serve a new one":       {Opening{Start: true, Here: fresh}, Stopped, "", "start " + fresh, "Gemini works in this folder: " + fresh},
+		"serve beside another":  {Opening{Start: true, Here: known}, Running, "serve " + known, "", "served"},
+		"serve a new one too":   {Opening{Start: true, Here: fresh}, Running, "", "serve " + fresh, "Serve fresh too?"},
+		"serve what is served":  {Opening{Start: true, Here: saved}, Running, "", "", "runs already"},
+		"serve the home folder": {Opening{Start: true, Refused: "/home"}, Stopped, "", "", "cannot be a project: /home"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := pretendServer(t)
+			f.report.Server, f.report.State.Running = c.server, instance.Commands{}
+			f.report.Settings.Config.Workspace, f.report.Settings.Config.Projects = saved, []string{saved, known}
+			f.report.State.Workspace, f.report.State.Served = saved, []string{saved}
+			p := NewPanel(f)
+			p.every, p.opening = 0, c.opening
+			p.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+			p.run(p.Init())
+			if view := p.words(); strings.Join(f.done, ",") != c.done || !strings.Contains(view, c.view) {
+				t.Fatalf("it did %q, want %q:\n%s", f.done, c.done, view)
+			}
+			if c.after != "" {
+				if p.press("enter"); strings.Join(f.done, ",") != c.after {
+					t.Fatalf("after Enter: %q", f.done)
+				}
+			}
+			before := len(f.done)
+			if p.run(p.ask()); len(f.done) != before {
+				t.Fatalf("it did it again: %q", f.done)
+			}
+		})
+	}
+}
+
+func TestThePageLive(t *testing.T) {
+	f := pretendServer(t)
+	now := time.Now()
+	f.report.State.Steps = []instance.Step{
+		{Start: now.Add(-3 * time.Second), Tool: "run_command", Text: "Run the tests · npm test"},
+		{Start: now.Add(-9 * time.Second), End: now.Add(-8 * time.Second), Tool: "read_file", Text: evil + "main.go", Failed: true},
+	}
+	p := openPanel(f, 100, 30)
+	p.show(pageLive)
+	if view := p.words(); !strings.Contains(view, "Gemini works.") || !strings.Contains(view, "▸ Run the tests · npm test") || !strings.Contains(view, "✗") || !strings.Contains(view, "1s") {
+		t.Fatalf("the steps:\n%s", view)
+	}
+	f.report.State.Steps[0].End = now
+	p.run(p.ask())
+	if view := p.words(); !strings.Contains(view, "Gemini thinks") {
+		t.Fatalf("between two steps:\n%s", view)
 	}
 }

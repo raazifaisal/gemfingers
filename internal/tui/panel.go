@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -39,12 +40,19 @@ type Backend interface {
 	AddPhone(name string) (phone.Invitation, error)
 	RemovePhone(name string) (string, error)
 	Stop() (string, error)
+	// Start starts the server for a folder, or for the saved project when it is empty,
+	// and waits until it answers. It ends with the app.
+	Start(folder string) (string, error)
 	// CanStart says why a start cannot work now, such as when Tailscale is off.
 	CanStart() error
 	// OpenProject makes a folder the project. A running server starts again for it, and
 	// this waits until it does. RemoveProject takes one off the list.
 	OpenProject(folder string) (string, error)
 	RemoveProject(folder string) (string, error)
+	// Serve lets Gemini choose one more folder, and Unserve takes it away again. The
+	// present project stays.
+	Serve(folder string) (string, error)
+	Unserve(folder string) (string, error)
 	// ChooseFolder shows the folder window of the system. See ErrNothingChosen.
 	ChooseFolder() (string, error)
 	// Check and Save take the names and the values of "config set". was has the text
@@ -75,6 +83,9 @@ const (
 // Report is what all pages show.
 type Report struct {
 	Server Server
+	Own    bool   // The app has started this server, so it ends with the app.
+	Said   string // The warnings of this server.
+	Ended  string // Why the server of the app has just ended by itself.
 	// State is from the server. When it runs not, or cannot tell it, State has what
 	// the files say.
 	State     instance.State
@@ -88,6 +99,7 @@ type Report struct {
 
 const (
 	pageStatus = iota
+	pageLive
 	pageProjects
 	pageLevel
 	pagePhone
@@ -97,10 +109,11 @@ const (
 	pageCount
 )
 
-var pageNames = [pageCount]string{"panel.status", "panel.projects", "panel.level", "panel.phone", "panel.gemini", "panel.settings", "panel.tools"}
+var pageNames = [pageCount]string{"panel.status", "panel.live", "panel.projects", "panel.level", "panel.phone", "panel.gemini", "panel.settings", "panel.tools"}
 
 const (
 	lookEvery  = 2 * time.Second
+	liveEvery  = time.Second / 2  // On the page Live. The server answers from its memory.
 	countEvery = 30 * time.Second // The call log can have 10 MB.
 	// tooLate is how long Enter or a click can still be for what was there before.
 	tooLate = time.Second
@@ -141,7 +154,17 @@ type Panel struct {
 	counted time.Time
 	count   bool // The log is being read.
 
-	start, done bool
+	opening Opening
+	leaving *screen // The question before the app closes.
+	done    bool
+}
+
+// Opening is what the owner wants when the app opens.
+type Opening struct {
+	Here  string // The folder where the owner is, or empty when it is no project.
+	Start bool   // Serve that folder at once, or without one the saved project.
+	// Refused is the folder where the owner wanted a start, when it can be no project.
+	Refused string
 }
 
 // screen is a page, or something that lies over it.
@@ -178,24 +201,24 @@ type (
 // NewPanel returns the panel with the page Status.
 func NewPanel(out Backend) *Panel {
 	p := &Panel{out: out, renderer: lipgloss.DefaultRenderer(), every: lookEvery, now: time.Now}
-	for i, build := range []func(c *content){p.statusPage, p.projectsPage, p.levelPage, p.phonePage, p.geminiPage, p.settingsPage, p.toolsPage} {
+	for i, build := range []func(c *content){p.statusPage, p.livePage, p.projectsPage, p.levelPage, p.phonePage, p.geminiPage, p.settingsPage, p.toolsPage} {
 		p.pages[i] = &screen{build: build, free: true}
 	}
 	return p
 }
 
-// RunPanel shows the panel. start means that the owner wants the server to run in
-// this terminal now.
-func RunPanel(out Backend, in io.Reader, screen io.Writer) (start bool, err error) {
+// RunPanel shows the panel until the owner closes it.
+func RunPanel(out Backend, opening Opening, in io.Reader, screen io.Writer) error {
 	file, ok := in.(*os.File)
 	if !ok || !term.IsTerminal(int(file.Fd())) {
-		return false, fmt.Errorf("the panel needs a terminal")
+		return fmt.Errorf("the panel needs a terminal")
 	}
 	p := NewPanel(out)
+	p.opening = opening
 	p.renderer = lipgloss.NewRenderer(screen)
 	p.width, p.height = readTermSize(int(file.Fd()))
-	_, err = run(p, file, screen)
-	return err == nil && p.start && p.done, err // A signal can end the panel while a start still waits.
+	_, err := run(p, file, screen)
+	return err
 }
 
 // Init asks for the first time.
@@ -217,17 +240,18 @@ func (p *Panel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case reportMsg:
 		p.asking = false
 		p.take(Report(msg))
-		switch {
-		case p.start:
-			return p, p.quit()
-		case p.again:
-			return p, tea.Batch(p.ask(), p.countCalls())
+		begin := p.begin()
+		if p.again {
+			return p, tea.Batch(begin, p.ask(), p.countCalls())
 		}
 		if p.every == 0 { // In tests.
-			return p, p.countCalls()
+			return p, tea.Batch(begin, p.countCalls())
 		}
-		asked := p.asked
-		return p, tea.Batch(p.countCalls(), tea.Tick(p.every, func(time.Time) tea.Msg { return tickMsg(asked) }))
+		asked, every := p.asked, p.every
+		if p.page == pageLive {
+			every = min(every, liveEvery)
+		}
+		return p, tea.Batch(begin, p.countCalls(), tea.Tick(every, func(time.Time) tea.Msg { return tickMsg(asked) }))
 	case doneMsg:
 		p.busy = ""
 		return p, tea.Batch(msg(), p.ask())
@@ -258,6 +282,9 @@ func (p *Panel) take(r Report) {
 	}
 	top, key, before, asking := p.top(), p.top().key, p.content().keys(), p.report.State.Asking
 	p.report = r
+	if r.Ended != "" {
+		p.say("", errors.New(tr("ended", "why", r.Ended)))
+	}
 	if a := p.adding; a != nil && r.PhonesErr == nil {
 		for _, one := range r.Phones {
 			if !slices.Contains(a.before, one) {
@@ -319,6 +346,23 @@ func (p *Panel) countCalls() tea.Cmd {
 	return func() tea.Msg { return countMsg(out.Calls(log)) }
 }
 
+// leave closes the app, and asks first when that ends the server. A second q is enough.
+func (p *Panel) leave() tea.Cmd {
+	if !p.report.Own || p.leaving != nil && p.top() == p.leaving {
+		return p.quit()
+	}
+	pick, lines := min(p.report.State.Running.N, 1), []string{tr("leave_effect")}
+	if served := p.report.State.Served; len(served) > 1 {
+		lines = append(lines, "", tr("leave_served"))
+		for _, one := range few(len(served), 5, cleanAll(served)) {
+			lines = append(lines, "  · "+one)
+		}
+	}
+	p.confirm(tr("leave_title"), append(lines, p.ends(p.report.State.Running)...), tr("leave_yes"), pick, p.quit)
+	p.leaving = p.top()
+	return nil
+}
+
 func (p *Panel) quit() tea.Cmd {
 	p.done = true
 	return tea.Quit
@@ -356,7 +400,6 @@ func (p *Panel) turnTo(page int) tea.Cmd {
 func (p *Panel) key(msg tea.KeyMsg) tea.Cmd {
 	s, key, covered := p.top(), msg.String(), p.covered()
 	if key == "ctrl+c" {
-		p.start = false // Also when a start waits for the question in flight.
 		return p.quit()
 	}
 	if (key == "enter" || key == " ") && s.input == nil && p.now().Sub(p.gone) < tooLate {
@@ -371,8 +414,7 @@ func (p *Panel) key(msg tea.KeyMsg) tea.Cmd {
 	}
 	switch key {
 	case "q":
-		p.start = false
-		return p.quit()
+		return p.leave()
 	case "pgup":
 		s.scroll(-5)
 		return nil

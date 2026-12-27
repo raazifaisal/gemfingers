@@ -7,13 +7,16 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	goruntime "runtime"
+	"sync"
 	"time"
 
 	"gemfingers/internal/auth"
 	"gemfingers/internal/config"
 	"gemfingers/internal/i18n"
 	"gemfingers/internal/instance"
+	"gemfingers/internal/pathid"
 	"gemfingers/internal/phone"
 	"gemfingers/internal/runtime"
 	"gemfingers/internal/server"
@@ -24,8 +27,8 @@ import (
 	tooluse "gemfingers/internal/usage"
 )
 
-// runPanel is "gemfingers" without arguments: the panel, or for a new user the form
-// that makes the first settings.
+// runPanel is "gemfingers" without arguments: the app, or for a new user the form that
+// makes the first settings. It serves no folder before the owner starts that.
 func runPanel() int {
 	audit := resolveAuditLog("", false)
 	if _, err := config.Load(); errors.Is(err, config.ErrNotFound) {
@@ -34,24 +37,40 @@ func runPanel() int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	start, err := tui.RunPanel(&owner{}, os.Stdin, os.Stdout)
+	return runApp(serveArgs(audit), tui.Opening{Here: projectHere()})
+}
+
+// runApp shows the app until the owner closes it. args are for the server that it
+// starts.
+func runApp(args []string, opening tui.Opening) int {
+	o := &owner{args: args}
+	err := tui.RunPanel(o, opening, os.Stdin, os.Stdout)
+	o.close(os.Stdout)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	if !start {
-		return 0
+	return 0
+}
+
+// projectHere is the folder where the owner is, when it looks like a project: it is on
+// the list, or it is a Git repository.
+func projectHere() string {
+	folder, err := os.Getwd()
+	if err != nil || settings.CheckFolder(folder) != nil {
+		return ""
 	}
-	cfg, err := config.Load() // As the owner left it.
+	folder = pathid.Canonical(folder)
+	cfg, err := config.Load()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+		return ""
 	}
-	if cfg.Workspace != "" && !config.IsFolder(cfg.Workspace) { // It can go away while the question is open.
-		fmt.Fprintln(os.Stderr, i18n.T("panel.start_no_folder", map[string]any{"path": cfg.Workspace}))
-		return 1
+	if _, known := config.KnownProject(cfg.Projects, folder); !known {
+		if _, err := os.Lstat(filepath.Join(folder, ".git")); err != nil {
+			return ""
+		}
 	}
-	return serveConfig(cfg, audit, false, false, false, resolveSandboxRO(nil), serveTunnelOpts{Again: serveArgs(audit)})
+	return folder
 }
 
 const (
@@ -63,10 +82,16 @@ const (
 type owner struct {
 	looked  int  // The port where Look has searched for the server of another folder. This is slow, and one time is enough.
 	foreign bool // There was one.
+
+	args   []string // For the server that the app starts.
+	mu     sync.Mutex
+	server *helper // Nil: the app has started none.
+	closed bool
 }
 
 func (o *owner) Look() (r tui.Report) {
 	r.Settings, r.Err = settings.Load()
+	r.Own, r.Said, r.Ended = o.own()
 	r.Phones, _, r.PhonesErr = phone.Phones()
 	var err error
 	if r.State, err = instance.AskState(answerTime); err == nil {
@@ -181,6 +206,14 @@ func (o *owner) RemovePhone(name string) (string, error) { return phone.Remove(n
 func (o *owner) CanStart() error { return tunnel.TailscaleReady() }
 
 func (o *owner) OpenProject(folder string) (string, error) { return openProject(folder) }
+
+func (o *owner) Serve(folder string) (string, error) {
+	return o.ask(openTime, "serve", url.Values{"folder": {folder}})
+}
+
+func (o *owner) Unserve(folder string) (string, error) {
+	return o.ask(answerTime, "unserve", url.Values{"folder": {folder}})
+}
 
 func (o *owner) RemoveProject(folder string) (string, error) { return removeProject(folder) }
 

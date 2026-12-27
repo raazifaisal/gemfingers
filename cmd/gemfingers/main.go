@@ -27,6 +27,7 @@ import (
 	"gemfingers/internal/gitpush"
 	"gemfingers/internal/i18n"
 	"gemfingers/internal/instance"
+	"gemfingers/internal/pathid"
 	"gemfingers/internal/runtime"
 	"gemfingers/internal/server"
 	"gemfingers/internal/settings"
@@ -201,12 +202,12 @@ func runTUI(startIfSaved bool, auditPath string) int {
 		return 0
 	}
 	i18n.ApplyConfig(result.Config.Language)
+	if result.Start || startIfSaved { // The owner has just chosen the folder.
+		return runApp(serveArgs(auditPath), tui.Opening{Start: true})
+	}
 	fmt.Println(i18n.T("cli.written", map[string]any{"path": result.Path}))
 	fmt.Println(strings.Join(setup.ClientLines(result.Config), "\n"))
 	fmt.Println(i18n.T("cli.password_label", map[string]any{"token": result.Token}))
-	if result.Start || startIfSaved {
-		return serveConfig(result.Config, auditPath, false, false, false, resolveSandboxRO(nil), serveTunnelOpts{Again: serveArgs(auditPath)})
-	}
 	return 0
 }
 
@@ -774,6 +775,8 @@ type serveFlags struct {
 	proxy       *string
 	bearerToken *string
 	allowBearer *bool
+	plain       *bool
+	attached    *bool
 }
 
 type serveTunnelOpts struct {
@@ -786,6 +789,8 @@ type serveTunnelOpts struct {
 	Again []string // The arguments with which this server starts again for another project.
 	Fixed bool     // The flag --workspace names the project.
 	Was   *carried // From before a switch.
+
+	Alive context.Context // Nil, or done when the app that started this server has gone.
 }
 
 func newServeFlagSet(out io.Writer) (*flag.FlagSet, *serveFlags) {
@@ -808,13 +813,16 @@ func newServeFlagSet(out io.Writer) (*flag.FlagSet, *serveFlags) {
 		protocol:    fs.String("protocol", "", "Cloudflare transport protocol: auto, http2, or quic (or env GEMFINGERS_TUNNEL_PROTOCOL)"),
 		proxy:       fs.String("proxy", "", "Outbound proxy URL for cloudflared (or env GEMFINGERS_TUNNEL_PROXY / HTTPS_PROXY)"),
 		bearerToken: fs.String("bearer-token", "", "Static Bearer token that /mcp accepts instead of the login (or env GEMFINGERS_BEARER_TOKEN). The remote modes refuse to start with one"),
+		plain:       fs.Bool("plain", false, "Print a log here and not the app, and serve the project that was chosen last. A start without a terminal always does this"),
+		attached:    fs.Bool("attached", false, "Like --plain, and end when the standard input closes. The app starts its server with it"),
 		allowBearer: fs.Bool("allow-bearer-without-login", false, "Start a remote mode with a static Bearer token. Whoever has the token gets in without pairing and without the owner password"),
 	}
 	fs.Var(&fl.sandboxRO, "sandbox-ro", "Extra host path allowed read-only inside the sandbox (repeatable)")
 	fs.Usage = func() {
 		fmt.Fprintln(out, "Usage: gemfingers serve [flags]")
 		fmt.Fprintln(out, "")
-		fmt.Fprintln(out, "Start the MCP HTTP server from ~/.gemfingers/config.json (or pass --stdio).")
+		fmt.Fprintln(out, "Open the app and serve the folder where you are, or the one of --workspace.")
+		fmt.Fprintln(out, "The other settings come from ~/.gemfingers/config.json.")
 		fmt.Fprintln(out, "")
 		fmt.Fprintln(out, "Flags:")
 		fs.PrintDefaults()
@@ -883,6 +891,26 @@ func runServe(args []string) int {
 		return 1
 	}
 	was := takeCarried()
+	if was == nil && !*fl.plain && !*fl.attached && isTTY() && fileIsTerminal(os.Stdout) {
+		here, err := os.Getwd()
+		if *fl.workspace != "" {
+			here, err = config.ExpandWorkspace(*fl.workspace)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		opening := tui.Opening{Start: true, Here: pathid.Canonical(here)}
+		if settings.CheckFolder(opening.Here) != nil {
+			opening = tui.Opening{Start: true, Refused: opening.Here}
+		}
+		// In the app, the owner can choose another folder later.
+		return runApp(append([]string{"serve"}, withoutFlag(args, "workspace")...), opening)
+	}
+	var alive context.Context
+	if *fl.attached {
+		alive = untilClosed(os.Stdin)
+	}
 	if cfg, err = was.into(cfg); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
@@ -918,7 +946,34 @@ func runServe(args []string) int {
 		Again:       os.Args[1:],
 		Fixed:       *fl.workspace != "",
 		Was:         was,
+		Alive:       alive,
 	})
+}
+
+// withoutFlag takes a flag with its value away.
+func withoutFlag(args []string, name string) (rest []string) {
+	for i := 0; i < len(args); i++ {
+		word, isFlag := strings.CutPrefix(args[i], "-")
+		word = strings.TrimPrefix(word, "-")
+		switch {
+		case isFlag && word == name:
+			i++
+		case isFlag && strings.HasPrefix(word, name+"="):
+		default:
+			rest = append(rest, args[i])
+		}
+	}
+	return rest
+}
+
+// untilClosed is done when the other side of a pipe has gone.
+func untilClosed(pipe io.Reader) context.Context {
+	ctx, gone := context.WithCancel(context.Background())
+	go func() {
+		_, _ = io.Copy(io.Discard, pipe)
+		gone()
+	}()
+	return ctx
 }
 
 // alreadyRuns is the end of a start when there is a server. The password of this
@@ -1002,6 +1057,7 @@ func serveProject(cfg config.Config, auditPath string, disableSandbox, yolo, hid
 		CFToken:  tunnelOpts.CFToken,
 		Protocol: tunnelOpts.Protocol,
 		ProxyURL: tunnelOpts.ProxyURL,
+		Alive:    tunnelOpts.Alive,
 	})
 	if err != nil {
 		if already, ok := err.(*instance.AlreadyRunning); ok {
@@ -1071,7 +1127,11 @@ func serveProject(cfg config.Config, auditPath string, disableSandbox, yolo, hid
 	if cfg.PhonePage && cfg.Connect == "local" {
 		fmt.Println(i18n.T("phone.off", map[string]any{"reason": i18n.T("phone.off_local", nil)}))
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), stopSignals()...)
+	alive := tunnelOpts.Alive
+	if alive == nil {
+		alive = context.Background()
+	}
+	ctx, stop := signal.NotifyContext(alive, stopSignals()...)
 	defer stop()
 	defer func() {
 		if ctx.Err() != nil { // Somebody wants the server to stop, also during a switch.
@@ -1080,7 +1140,7 @@ func serveProject(cfg config.Config, auditPath string, disableSandbox, yolo, hid
 	}()
 	serverCtx, cancelServer := context.WithCancel(ctx)
 	defer cancelServer()
-	var again atomic.Pointer[string]
+	var again atomic.Pointer[carried]
 	var revoked atomic.Bool
 	revoked.Store(forgotten)
 	handler := server.HandlerWith(rt, server.Options{
@@ -1089,8 +1149,12 @@ func serveProject(cfg config.Config, auditPath string, disableSandbox, yolo, hid
 		Started: started, BearerToken: bearerToken, ForgetBearer: func() string { revoked.Store(true); return forgetBearer(tunnelOpts.BearerToken) },
 		Restart: server.Restart{
 			Can: func() error { return canStartAgain(cfg, effectiveCF.Token != "", tunnelOpts.Fixed) },
-			Now: func(folder string) { again.Store(&folder); cancelServer() },
-			Did: tunnelOpts.Was != nil,
+			Now: func(folder string, served []string) {
+				again.Store(&carried{To: folder, Served: served})
+				cancelServer()
+			},
+			Did:    tunnelOpts.Was != nil,
+			Served: tunnelOpts.Was.served(),
 		},
 	})
 	if handle != nil {
@@ -1124,7 +1188,7 @@ func serveProject(cfg config.Config, auditPath string, disableSandbox, yolo, hid
 	default:
 		if to := again.Load(); to != nil {
 			level, until := rt.LevelToKeep()
-			next = &carried{To: *to, From: root, Level: level.String(), Until: until, NoBearer: revoked.Load()}
+			next = &carried{To: to.To, From: root, Level: level.String(), Until: until, Served: to.Served, NoBearer: revoked.Load()}
 		}
 		return 0, next
 	}

@@ -49,6 +49,20 @@ func OpenProject(folder string) (real string, err error) {
 	return real, err
 }
 
+// AddProject puts a folder that the owner names now on the list. The project stays. real
+// is as for OpenProject.
+func AddProject(folder string) (real string, err error) {
+	if err := CheckFolder(folder); err != nil {
+		return "", err
+	}
+	if folder, err = config.ExpandWorkspace(folder); err != nil {
+		return "", err
+	}
+	real = pathid.Canonical(folder)
+	_, err = Save(map[string]any{"projects": config.ListEdit{Was: []string{}, Now: []string{real}}}, nil)
+	return real, err
+}
+
 // CheckChosen refuses a folder of the list that is not the one that the owner has
 // chosen. A command can put a link in its place when it lies inside another project.
 func CheckChosen(folder string) error {

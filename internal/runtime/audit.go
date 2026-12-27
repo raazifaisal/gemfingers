@@ -45,7 +45,8 @@ type Approval struct {
 	Approved                                bool
 	owner, workspace                        string
 	draft                                   string // The name of the role that this is a draft of.
-	falls                                   int    // How often less was allowed, until the owner approved this.
+	brief                                   Brief
+	falls                                   int // How often less was allowed, until the owner approved this.
 }
 
 // RequireWebApproval makes destructive commands wait for the audit page.
@@ -188,7 +189,7 @@ func (rt *Runtime) request(ctx context.Context, sessionID, kind, text, reason st
 	item := Approval{
 		ID: secret(9), SessionID: sessionID, Kind: kind, Text: text, Reason: reason,
 		Created: time.Now().Format("15:04:05"), Expires: expires,
-		owner: owner, workspace: workspace,
+		owner: owner, workspace: workspace, brief: rt.briefFor(text),
 	}
 	if kind == KindCommand || kind == KindFile {
 		item.Command = text

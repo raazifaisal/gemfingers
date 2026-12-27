@@ -398,7 +398,7 @@ func TestTheTimeOfAWait(t *testing.T) {
 	l.rt.HoldMs = 2000
 	id, call := l.asks(push, CommandOptions{})
 	r := l.get(call)
-	want := undecided + "git push sends the project to another computer). Tell him to approve request " + id +
+	want := undecided + "git push sends the project to another computer). Tell him in one sentence what it is for. Tell him to approve request " + id +
 		" on the approval page (saved on the owner's phone) or at /web, and then to write \"go on\". Then send exactly the same command again."
 	if r.err == nil || r.err.Error() != want {
 		t.Fatalf("the text after the time: %v", r.err)

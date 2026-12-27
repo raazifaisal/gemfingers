@@ -163,6 +163,9 @@ func TestOpenSwitchesARunningServer(t *testing.T) {
 	if code, out := f.run("projects", "remove", old.Workspace); code != 0 {
 		t.Errorf("%d %s", code, out)
 	}
+	if s, err := instance.AskState(answerTime); err != nil || len(s.Served) != 1 { // Gemini cannot choose it any more.
+		t.Errorf("after the removal: %q, %v", s.Served, err)
+	}
 	if code, out := f.run("stop"); code != 0 || !ended(gone, 5*time.Second) {
 		t.Errorf("stop: %d %s", code, out)
 	}

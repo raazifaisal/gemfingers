@@ -517,6 +517,9 @@ func (p *Panel) serverMark(c *content) string {
 	case Old:
 		return c.red().Render("! " + i18n.T("panel.old", nil))
 	case Silent:
+		if p.busy != "" {
+			return c.muted().Render("…")
+		}
 		return c.red().Render("! " + i18n.T("panel.silent", nil))
 	case Foreign:
 		return c.red().Render("! " + i18n.T("panel.foreign", nil))

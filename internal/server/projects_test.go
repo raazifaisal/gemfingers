@@ -43,7 +43,7 @@ func twoProjects(t *testing.T) (a *about, rt *runtime.Runtime, one, two string, 
 	restarts = make(chan bool, 9)
 	rt = runtime.New(1000, one)
 	h := HandlerWith(rt, Options{ListenPort: 22077, Started: started, Restart: Restart{
-		Can: func() error { return nil }, Now: func(string) { restarts <- true },
+		Can: func() error { return nil }, Now: func(string, []string) { restarts <- true }, Served: []string{one, two},
 	}}).(*localHandler)
 	return &h.about, rt, one, two, restarts
 }
@@ -180,7 +180,7 @@ func TestGeminiCannotPutAnotherFolderOnTheList(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := settings.Save(map[string]any{"projects": config.ListEdit{Now: []string{app}}}, nil); err != nil {
+	if _, err := a.serve(app); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Remove(app); err != nil {
@@ -202,5 +202,40 @@ func TestGeminiCannotPutAnotherFolderOnTheList(t *testing.T) {
 	}
 	if cfg, err = config.Load(); err != nil || cfg.Workspace != private || slices.Contains(cfg.Projects, app) {
 		t.Errorf("the owner: %q %q %v", cfg.Workspace, cfg.Projects, err)
+	}
+}
+
+// A project on the owner's list is not for Gemini before he serves it.
+func TestGeminiSeesOnlyWhatIsServed(t *testing.T) {
+	a, rt, one, two, restarts := twoProjects(t)
+	list := rt.Projects()
+	if _, err := a.unserve(one); err == nil {
+		t.Error("the present project was taken away")
+	}
+	if _, err := a.unserve(two); err != nil {
+		t.Fatal(err)
+	}
+	if now, all := list.List(); now != "one" || strings.Join(all, ",") != "one" {
+		t.Errorf("%q %q", now, all)
+	}
+	if _, err := list.Open("two"); err == nil || strings.Contains(err.Error(), two) {
+		t.Errorf("a project that is not served: %v", err)
+	}
+	if _, err := a.serve(filepath.Join(two, "gone")); err == nil {
+		t.Error("a folder that is not there")
+	}
+	for range 2 {
+		if _, err := a.serve(two); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s := a.state(); !slices.Equal(s.Served, []string{one, two}) || workspaceNow(t) != one || len(restarts) != 0 {
+		t.Errorf("served: %q, the project %s", s.Served, workspaceNow(t))
+	}
+	if text, err := list.Open("two"); err != nil || text == "" {
+		t.Errorf("a served project: %q %v", text, err)
+	}
+	if _, err := a.serve(one); err == nil {
+		t.Error("a change during a switch")
 	}
 }

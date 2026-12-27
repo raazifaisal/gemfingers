@@ -9,8 +9,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"gemfingers/internal/config"
 	"gemfingers/internal/i18n"
 	"gemfingers/internal/instance"
+	"gemfingers/internal/pathid"
 	"gemfingers/internal/phone"
 	"gemfingers/internal/qr"
 )
@@ -57,8 +59,10 @@ func (p *Panel) trouble(c *content) bool {
 		c.text(c.plain(), tr("old_server"))
 		c.blank()
 	case Silent:
-		c.text(c.plain(), tr("silent_server"))
-		c.blank()
+		if p.busy == "" { // During a start, this is normal for a moment.
+			c.text(c.plain(), tr("silent_server"))
+			c.blank()
+		}
 	case Foreign:
 		c.text(c.plain(), p.foreign())
 		c.blank()
@@ -185,7 +189,7 @@ func (p *Panel) statusPage(c *content) {
 	}
 	p.askRows(c)
 	width := 0
-	for _, key := range []string{"project", "level", "gemini", "phones", "address", "waiting", "commands", "blocked", "files"} {
+	for _, key := range []string{"project", "level", "gemini", "phones", "address", "waiting", "commands", "blocked", "files", "said", "served", "now"} {
 		width = max(width, visibleWidth(tr("st_"+key))+2)
 	}
 	pair := func(key string, texts ...string) { c.pair(width, tr("st_"+key), texts...) }
@@ -197,6 +201,15 @@ func (p *Panel) statusPage(c *content) {
 	}
 
 	pair("project", clean(s.Workspace))
+	if len(s.Served) > 1 {
+		var others []string
+		for i, name := range config.ProjectNames(s.Served) {
+			if !p.isSaved(s.Served[i]) {
+				others = append(others, clean(name))
+			}
+		}
+		pair("served", few(len(others), 5, others)...)
+	}
 	pair("level", p.levelText())
 	var apps []string
 	for _, app := range s.Apps.First {
@@ -219,6 +232,9 @@ func (p *Panel) statusPage(c *content) {
 	}
 	if r.Server == Running {
 		c.blank()
+		if len(s.Steps) > 0 {
+			pair("now", p.liveText())
+		}
 		if s.Waiting.N == 0 {
 			pair("waiting", tr("nothing"))
 		} else {
@@ -228,7 +244,11 @@ func (p *Panel) statusPage(c *content) {
 			}
 			var lines []string
 			for _, one := range s.Waiting.First {
-				lines = append(lines, p.kind(one.Kind)+": "+clean(one.Text))
+				line := p.kind(one.Kind) + ": "
+				if one.Why != "" {
+					line += clean(one.Why) + " · "
+				}
+				lines = append(lines, line+clean(one.Text))
 			}
 			head := tr("requests", "n", s.Waiting.N, "where", where)
 			if s.Waiting.N == 1 {
@@ -247,14 +267,25 @@ func (p *Panel) statusPage(c *content) {
 			pair("blocked", tr("blocked_see", "n", s.Blocked, "url", clean(s.Console)))
 		}
 	}
+	if r.Said != "" {
+		lines := strings.Split(r.Said, "\n")
+		lines = lines[max(0, len(lines)-5):]
+		for i, line := range lines {
+			lines[i] = clean(line)
+		}
+		c.blank()
+		pair("said", lines...)
+	}
 	c.blank()
 	switch r.Server {
 	case Stopped:
-		c.buttons(item{label: tr("start"), enter: p.askStart})
+		c.buttons(p.starts()...)
 	case Foreign: // Nothing to start on this port, and nothing to stop.
 	default:
 		c.buttons(item{label: tr("stop"), enter: p.askStop})
-		c.foot = tr("close_safe")
+		if c.foot = tr("close_safe"); r.Own {
+			c.foot = tr("close_stops")
+		}
 	}
 	if r.Server == Running && s.Waiting.N > 0 {
 		c.hot = append(c.hot, p.openConsole())
@@ -319,18 +350,102 @@ func copied(out Backend, text, done string) (string, error) {
 	return done, nil
 }
 
-func (p *Panel) askStart() tea.Cmd {
-	if p.report.NoFolder {
+// starts are the buttons for a start: first for the folder where the owner is, then for
+// the saved project.
+func (p *Panel) starts() (buttons []item) {
+	saved := p.report.State.Workspace
+	add := func(folder, path string) {
+		label := tr("start")
+		if path != "" {
+			label = tr("start_for", "name", short(clean(p.nameOf(path)), 30))
+		}
+		buttons = append(buttons, item{key: "start " + path, label: label, enter: func() tea.Cmd { return p.askStart(folder, path, false) }})
+	}
+	if here := p.opening.Here; here != "" && !p.isSaved(here) {
+		add(here, here)
+	}
+	if saved != "" || len(buttons) == 0 {
+		add("", saved)
+	}
+	return buttons
+}
+
+// nameOf is the short name of a folder, as on the page Projects.
+func (p *Panel) nameOf(folder string) string {
+	folders := p.report.Settings.Config.Projects
+	known, ok := config.KnownProject(folders, folder)
+	if !ok {
+		known, folders = folder, append(slices.Clone(folders), folder)
+	}
+	return config.ProjectNames(folders)[slices.Index(folders, known)]
+}
+
+func (p *Panel) isSaved(folder string) bool {
+	saved := p.report.State.Workspace
+	return saved != "" && pathid.Same(pathid.Canonical(saved), pathid.Canonical(folder))
+}
+
+// begin does what the owner wanted when the app opened, one time.
+func (p *Panel) begin() tea.Cmd {
+	if !p.opening.Start || p.report.Server == Unknown {
+		return nil
+	}
+	p.opening.Start = false
+	here := p.opening.Here
+	_, known := config.KnownProject(p.report.Settings.Config.Projects, here)
+	if p.opening.Refused != "" && p.report.Server != Running {
+		cmd := p.turnTo(pageProjects)
+		p.open = true
+		p.say("", errors.New(tr("not_here", "path", clean(p.opening.Refused))))
+		return cmd
+	}
+	switch p.report.Server {
+	case Stopped, Foreign: // A flag can give this one another port.
+		if here == "" || p.isSaved(here) {
+			return p.askStart("", p.report.State.Workspace, true)
+		}
+		return p.askStart(here, here, known) // Gemini gets a new folder only after a question.
+	case Running:
+		if here == "" || p.isSaved(here) || p.isServed(here) {
+			p.say(tr("runs_already"), nil)
+			return nil
+		}
+		serve := func() tea.Cmd { return p.pickProject(here, p.nameOf(here), nil) }
+		if known {
+			return serve()
+		}
+		p.confirm(tr("serve_title", "name", clean(p.nameOf(here))), []string{tr("serve_effect", "path", clean(here))}, tr("serve_yes"), 0, serve)
+	}
+	return nil
+}
+
+// askStart starts the server for a folder, or for the saved project when it is empty.
+// path is the folder for the eyes of the owner. sure means that there is no question,
+// because the owner has typed the command for it.
+func (p *Panel) askStart(folder, path string, sure bool) tea.Cmd {
+	if folder == "" && p.report.NoFolder {
 		p.say("", errors.New(tr("start_no_folder", "path", inWords("workspace", p.report.Settings.Config.Workspace))))
 		return nil
 	}
-	return p.checkStart(p.confirmStart)
+	start := func() tea.Cmd {
+		return p.tell(tr("starting"), func() (string, error) { return p.out.Start(folder) })
+	}
+	return p.checkStart(func() tea.Cmd {
+		if sure {
+			return start()
+		}
+		p.confirmStart(path, start)
+		return nil
+	})
 }
 
 // confirmStart names what the start opens.
-func (p *Panel) confirmStart() {
+func (p *Panel) confirmStart(path string, start func() tea.Cmd) {
 	cfg := p.report.Settings.Config
-	lines := []string{tr("start_here")}
+	var lines []string
+	if path != "" {
+		lines = append(lines, tr("start_project", "path", clean(path)))
+	}
 	switch {
 	case cfg.Connect == "local":
 		lines = append(lines, tr("start_local"))
@@ -348,13 +463,8 @@ func (p *Panel) confirmStart() {
 	if opensNetwork(cfg.ListenHost) {
 		lines = append(lines, tr("start_network", "host", clean(cfg.ListenHost), "port", cfg.ListenPort))
 	}
-	p.confirm(tr("start_title"), lines, tr("start_yes"), 0, func() tea.Cmd {
-		if p.start = true; p.asking {
-			p.busy = tr("starting") // The question in flight may still look for a server.
-			return nil
-		}
-		return p.quit()
-	})
+	lines = append(lines, tr("start_here"))
+	p.confirm(tr("start_title"), lines, tr("start_yes"), 0, start)
 }
 
 func (p *Panel) askStop() tea.Cmd {

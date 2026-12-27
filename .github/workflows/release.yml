@@ -78,6 +78,12 @@ jobs:
           fi
           git --version; go version; node --version; python --version
 
+      - name: Check the format
+        if: runner.os == 'Linux'
+        run: |
+          gofmt -d .
+          test -z "$(gofmt -l .)"
+
       - name: Compile everything, also the tests
         run: go vet ./...
 

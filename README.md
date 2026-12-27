@@ -20,7 +20,8 @@
 - [Roles](docs/security.md#roles): texts that you accept and that limit Gemini to some tools and folders for one kind of task (folders on macOS)
 - Show `.env` and key files to Gemini without their values, and remove these values from the output of commands ([what this does not cover](docs/security.md#secret-files))
 - Push with your own Git login, without giving the login to Gemini: you approve a repository once, and a force push always asks ([how](docs/security.md))
-- Switch between your projects from the panel, the terminal, or the chat
+- Serve several projects, and let Gemini choose the one that fits your request
+- See each step of Gemini live in the terminal, while its own page still waits
 - Ship as a single cross-platform Go binary with no extra runtime
 
 ## Quick Start (3 Steps)
@@ -59,49 +60,40 @@ On Windows, rename the file to `gemfingers.exe` and put it in a folder on your `
 
 Cloudflare quick tunnels need no Cloudflare account. `serve` uses `cloudflared` from `PATH` when it is installed, and can download a SHA256-verified copy into `~/.gemfingers/bin` if it is missing. Installing `cloudflared` on `PATH` is still the simplest setup.
 
-Interactive setup (opens a terminal UI when no config exists):
+Go to your project and serve it. The first time, a form asks for the settings:
 
 ```bash
+cd ~/code/my-shop
 gemfingers serve
 ```
 
-Or write config from the CLI, then start. Put your own project folder in the place of `/path/to/project`. It must be one project, not your home folder:
+The app opens in the terminal and shows the state, the address for Gemini, and what Gemini does. The server runs until you stop it or close the app.
 
-```bash
-gemfingers init --connect cloudflare --workspace /path/to/project
-gemfingers serve
-```
+`gemfingers` alone opens the same app from any folder and serves nothing until you choose **Start**.
 
-Startup prints the MCP URL and the owner password. Check them later with `gemfingers url` and `gemfingers password`.
+Without the form: `gemfingers init --connect cloudflare --workspace /path/to/project`. `gemfingers url` and `gemfingers password` print the address and the owner password.
 
 ### 3. Connect to Gemini on the web
 
-1. Keep `gemfingers serve` running. In a second terminal, run `gemfingers`. The control panel opens. Choose **Gemini**, then **Connect Gemini**. For 15 minutes, Gemini can connect with the address only.
-2. Open [gemini.google.com/customize/connectors](https://gemini.google.com/customize/connectors) and choose **+ Custom**. Paste the address from the panel (Enter copies it; it ends with `/mcp`). Leave everything else empty.
+1. In the app, start the server, choose **Gemini**, and then **Connect Gemini**. For 15 minutes, Gemini can connect with the address only.
+2. Open [gemini.google.com/customize/connectors](https://gemini.google.com/customize/connectors) and choose **+ Custom**. Paste the address from the app (Enter copies it; it ends with `/mcp`). Leave everything else empty.
 3. Press Connect. A page of your own server opens and shows a code, such as `ABCD EFGH`.
-4. The same code appears in the panel. Compare the two, and approve only the code that your browser shows. The browser goes on by itself.
+4. The same code appears in the app. Compare the two, and approve only the code that your browser shows. The browser goes on by itself.
 5. Select this app in the Gemini chat so tools can run.
 
-Without the panel: `gemfingers pair --auto`, and then `gemfingers pair --approve ABCD EFGH` with your code.
+Without the app: `gemfingers pair --auto`, and then `gemfingers pair --approve ABCD EFGH` with your code.
 
 **If Gemini asks for a client ID and a secret**, choose **Connect with ID and secret** in the panel, or run `gemfingers pair`. Enter the values in Gemini, press Connect, and type the owner password on the page that opens. The steps are in [docs/connect.md](docs/connect.md#with-a-client-id-and-a-secret).
 
-The terminal of `serve` prints one line for each step of the connection, so you see where it stopped. `gemfingers connections` shows who is connected, and `gemfingers revoke` ends every connection.
+`gemfingers serve --plain` prints one line for each step of the connection, so you see where it stopped. `gemfingers connections` shows who is connected, and `gemfingers revoke` ends every connection.
 
 A trycloudflare hostname changes every start; update the connector. Tailscale Funnel and a Cloudflare Named Tunnel stay stable. Details: [docs/connect.md](docs/connect.md).
 
 ### Choose a project
 
-Gemini works in one project folder at a time. To switch, go to that folder in a terminal:
+Each folder that you serve is a project that Gemini can choose. Run `gemfingers serve` in each one, or open the app, go to **Projects**, and press Enter on it. **Add a folder** opens the folder window of macOS. Gemini sees only the folders that you serve now, and it chooses the one that fits your request.
 
-```bash
-cd ~/code/my-shop
-gemfingers open
-```
-
-Or open the panel (`gemfingers`), go to **Projects**, and press Enter on a project. **Add a folder** opens the folder window of macOS. You can also ask Gemini in the chat to switch to a project on your list.
-
-A running server starts again for the new project within a few seconds. Gemini stays connected, and commands that still run are stopped. Start a new chat for the new project: an old chat still thinks of the old one. The settings, such as the allowed hosts, are the same for all projects. More: [docs/reference.md](docs/reference.md#choose-a-project).
+Gemini works in one of them at a time. A switch takes a few seconds and stops the commands that still run in the old one. Gemini stays connected. The settings, such as the allowed hosts, are the same for all projects. More: [docs/reference.md](docs/reference.md#choose-a-project).
 
 ## Local MCP clients (stdio mode)
 
@@ -127,10 +119,10 @@ Protocol traffic uses stdout; human logs use stderr.
 ## Common commands and flags
 
 ```text
-gemfingers                 Open the control panel: state, projects, level, phone, Gemini, and all settings
-gemfingers open            Make this folder the project for Gemini; also: open /path/to/project
+gemfingers                 Open the app: state, live steps, projects, level, phone, Gemini, and all settings
+gemfingers serve           Open the app and serve the folder where you are
+gemfingers open            Switch Gemini to this folder; also: open /path/to/project
 gemfingers projects        List your projects; also: projects remove NAME
-gemfingers serve           Start HTTP from ~/.gemfingers/config.json
 gemfingers stop            Stop the running HTTP server
 gemfingers setup           Edit config in the terminal UI
 gemfingers init --connect cloudflare --workspace /path/to/project
@@ -151,7 +143,7 @@ gemfingers stdio --workspace /path/to/project
 gemfingers help serve      Flags for serve (also: help stdio, help init, help config)
 ```
 
-`serve` and `stdio` accept `--workspace`, `--hold-ms`, `--audit-log` / `--no-audit-log`, `--no-sandbox`, `--sandbox-ro`, `--sandbox-hide-secrets`, `--no-checkpoints`, and `--yolo`. `serve` also accepts `--port`, `--listen-host`, `--setup`, `--stdio`, `--cf-token`, `--protocol`, `--proxy`, `--bearer-token`, and `--allow-bearer-without-login`.
+`serve` and `stdio` accept `--workspace`, `--hold-ms`, `--audit-log` / `--no-audit-log`, `--no-sandbox`, `--sandbox-ro`, `--sandbox-hide-secrets`, `--no-checkpoints`, and `--yolo`. `serve` also accepts `--plain` (a log in the place of the app), `--port`, `--listen-host`, `--setup`, `--stdio`, `--cf-token`, `--protocol`, `--proxy`, `--bearer-token`, and `--allow-bearer-without-login`.
 
 Useful environment variables: `GEMFINGERS_HOME`, `GEMFINGERS_LANG`, `GEMFINGERS_NO_SANDBOX=1`, `GEMFINGERS_YOLO=1`, `GEMFINGERS_REQUEST_LOG=0` (disable remote HTTP request logging to `~/.gemfingers/requests.log`). Full list: [docs/reference.md](docs/reference.md).
 
@@ -159,9 +151,9 @@ Day to day:
 
 | Command | What it does |
 |---|---|
-| `gemfingers serve` | Start |
+| `gemfingers serve` | Serve this folder |
 | `gemfingers stop` | Stop |
-| `gemfingers` | Open the control panel to see and change everything without commands |
+| `gemfingers` | Open the app to see and change everything without commands |
 | `gemfingers doctor` | Check the tunnel |
 | `gemfingers config set language=zh` | Change the UI language; English is the default |
 
@@ -191,7 +183,7 @@ More cases: [docs/connect.md](docs/connect.md#troubleshooting).
 - The check for dangerous commands does not know all of them. For example, `rsync --delete`, `git reset --keep`, and `git stash pop` can delete or replace files without a question. [Checkpoints](docs/security.md#checkpoints) bring back the files of the project, but not all that Git ignores: `.env` and key files are saved, a local database or a file in an ignored folder is not.
 - What Gemini reads goes to Google. Do not use it on code that you may not share.
 - While `serve` runs with a tunnel, its address is open to the internet. Only apps that you approved get in. Stop the server when you do not use it.
-- One server works on one project at a time.
+- Gemini works in one of the served projects at a time. Two chats cannot work in two projects at the same time.
 
 ## Detailed documentation
 

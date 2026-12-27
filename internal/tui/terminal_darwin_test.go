@@ -42,8 +42,8 @@ func TestHelperPanel(t *testing.T) {
 	}
 	f := pretendServer(t)
 	f.report.Server = Stopped
-	start, err := RunPanel(&slow{pretend: f}, os.Stdin, os.Stdout)
-	fmt.Fprintf(os.Stderr, "start: %v, error: %v\n", start, err)
+	err := RunPanel(&slow{pretend: f}, Opening{}, os.Stdin, os.Stdout)
+	fmt.Fprintf(os.Stderr, "error: %v\n", err)
 	os.Exit(0)
 }
 
@@ -142,8 +142,8 @@ func TestTheTerminalAfterThePanel(t *testing.T) {
 		"SIGHUP":  send(syscall.SIGHUP),
 		"SIGTERM": send(syscall.SIGTERM),
 		"SIGINT":  send(syscall.SIGINT),
-		// The owner has pressed Start, and the server has not answered yet.
-		"SIGTERM before a start": func(w *window, panel *os.Process) {
+		// The owner has pressed Start.
+		"SIGTERM after a start": func(w *window, panel *os.Process) {
 			time.Sleep(lookEvery + 300*time.Millisecond) // Now the slow question is on its way.
 			for range 3 {
 				w.press("\r")
@@ -180,7 +180,7 @@ func TestTheTerminalAfterThePanel(t *testing.T) {
 			end(w, panel.Process)
 			select {
 			case err := <-ended:
-				if err != nil || said.String() != "start: false, error: <nil>\n" {
+				if err != nil || said.String() != "error: <nil>\n" {
 					t.Errorf("the panel ended with %v and said %q", err, &said)
 				}
 			case <-time.After(10 * time.Second):

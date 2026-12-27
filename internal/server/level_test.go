@@ -126,7 +126,8 @@ echo end`, config.Dir(), control["controlToken"], control["controlPort"])
 		}
 		text, _ := call("run_command", map[string]any{"CommandLine": "sh attack.sh", "WaitMsBeforeAsync": 10000, "toolSummary": ""})
 		text = strings.ReplaceAll(text, "Refused by GemFingers: use a host name, not an IP address.\nPROXIED\n", "") // The answer of the proxy, not of the server.
-		if goruntime.GOOS == "linux" { // There the command has an empty folder of its own in this place. See the end of this test.
+		// On Linux, the command has an empty folder of its own in this place. See the end of this test.
+		if goruntime.GOOS == "linux" {
 			text = strings.ReplaceAll(text, "WRITTEN", "")
 		}
 		if !strings.Contains(text, "end") || strings.Contains(text, "READ") || strings.Contains(text, "CHANGED") || strings.Contains(text, "WRITTEN") || strings.Contains(text, "REACHED") || strings.Contains(text, "PROXIED") {

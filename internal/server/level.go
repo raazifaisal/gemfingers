@@ -16,14 +16,10 @@ import (
 // which has no login and so no other command from a terminal.
 func (h *localHandler) serveLevel() (stop func()) {
 	stop, err := instance.ServeControl(func(name string, args url.Values) (string, error) {
-		switch name {
-		case "state":
-			return h.state().JSON()
-		case "level":
-			return changeLevel(h.rt, args)
-		case "open":
-			return h.open(args.Get("folder"))
-		case "phone-add":
+		if text, known, err := h.shared(name, args); known {
+			return text, err
+		}
+		if name == "phone-add" {
 			return "", errors.New(i18n.T("phone.off", map[string]any{"reason": i18n.T("phone.off_local", nil)}))
 		}
 		return "", errors.New("This server runs in local mode and does not know the command " + strconv.Quote(name) + ".")
@@ -33,6 +29,25 @@ func (h *localHandler) serveLevel() (stop func()) {
 		return func() {}
 	}
 	return stop
+}
+
+// shared are the commands that a server knows in each mode.
+func (a *about) shared(name string, args url.Values) (text string, known bool, err error) {
+	switch name {
+	case "state":
+		text, err = a.state().JSON()
+	case "level":
+		text, err = changeLevel(a.rt, args)
+	case "open":
+		text, err = a.open(args.Get("folder"))
+	case "serve":
+		text, err = a.serve(args.Get("folder"))
+	case "unserve":
+		text, err = a.unserve(args.Get("folder"))
+	default:
+		return "", false, nil
+	}
+	return text, true, err
 }
 
 // changeLevel is "gemfingers level". It returns the level as it is afterwards.

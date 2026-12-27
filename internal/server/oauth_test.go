@@ -229,6 +229,11 @@ func TestOwnerCommandsReachTheServer(t *testing.T) {
 	if text, err := instance.Control("connections", nil); err != nil || !strings.Contains(text, "No app") {
 		t.Fatalf("connections: %v %q", err, text)
 	}
+	for _, name := range []string{"serve", "unserve", "open"} { // The app needs them in each mode.
+		if _, err := instance.Control(name, url.Values{"folder": {"/not/there"}}); err == nil || strings.Contains(err.Error(), "does not know") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
 	if status := mcpStatus(handler, "static-token-0123456789", initializeBody); status != http.StatusOK {
 		t.Fatalf("static token before: %d", status)
 	}

@@ -28,6 +28,11 @@ func (a *about) state() instance.State {
 		Running: commands(a.rt.RunningTasks()), Blocked: len(a.rt.BlockedHosts()), Log: a.rt.AuditLog(),
 		Waiting: a.requests(), Switching: a.turn.now() != "",
 	}
+	s.Served, _ = a.projects()
+	for _, step := range a.rt.Steps() {
+		s.Steps = append(s.Steps, instance.Step{Start: step.Start, End: step.End, Failed: step.Failed,
+			Tool: instance.OneLine(a.rt.ForLog(step.Tool)), Text: instance.OneLine(a.rt.ForLog(step.Text))})
+	}
 	if !until.IsZero() {
 		s.Next = a.rt.AfterLevel().String()
 	}
@@ -77,7 +82,7 @@ func (a *about) requests() (list instance.Requests) {
 		if list.N++; list.N <= instance.MostItems {
 			// The owner sees the whole text where he approves it. Here nobody needs a
 			// secret in it. First all of the text: half of a key is not recognized.
-			list.First = append(list.First, instance.Request{Kind: item.Kind, Text: instance.OneLine(a.rt.ForLog(item.Text))})
+			list.First = append(list.First, instance.Request{Kind: item.Kind, Why: instance.OneLine(a.rt.Brief(item).Why), Text: instance.OneLine(a.rt.ForLog(item.Text))})
 		}
 	}
 	return list
