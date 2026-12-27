@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	goruntime "runtime"
 	"strings"
 	"testing"
 
@@ -227,12 +228,17 @@ func TestACommandCannotDoWhatOnlyTheOwnerMay(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if ok := strings.Contains(text, "exited with code 0"); ok != strings.Contains(text, "started") {
+		// On Linux the command has an empty folder of its own in the place of the data folder.
+		empty := goruntime.GOOS == "linux" && strings.HasPrefix(command, "mkdir ")
+		if ok := strings.Contains(text, "exited with code 0"); ok != strings.Contains(text, "started") && !empty {
 			t.Errorf("%s: %s", command, text)
 		}
 	}
 	if after, _ := os.ReadFile(config.Path()); !bytes.Equal(before, after) {
 		t.Error("a command changed config.json")
+	}
+	if _, err := os.Stat(filepath.Join(data, "trust", "x")); err == nil {
+		t.Error("a command wrote into the data folder")
 	}
 	if _, waiting := trust.Pending(ws); !waiting {
 		t.Error("a command accepted the instruction files")

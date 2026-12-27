@@ -184,8 +184,10 @@ More cases: [docs/connect.md](docs/connect.md#troubleshooting).
 
 ## Known limits
 
-- It is made and tested on macOS, and used with Tailscale. Cloudflare and Windows get much less use.
-- Linux is untested in daily use, and some tests do not pass there. It needs `bubblewrap` for the sandbox (`sudo apt install bubblewrap`). The push with your Git login and the folder limits of roles work only on macOS.
+- It is made and used on macOS with Tailscale. The tests also run on Linux and Windows, but nobody uses it there every day.
+- Linux needs `bubblewrap` for the sandbox (`sudo apt install bubblewrap`). The push with your Git login, the level `wide`, and the folder limits of roles work only on macOS.
+- The push needs Git 2.46 or newer for a repository with branches such as `Foo` and `foo`. With an older Git (see `git --version`), a Mac mixes them up.
+- Windows has no sandbox: a command can read and change what you can. The server asks before the dangerous commands that it knows. About one in ten tests does not run there, see [the list with the reasons](.github/windows-skip.txt).
 - The check for dangerous commands does not know all of them. For example, `rsync --delete`, `git reset --keep`, and `git stash pop` can delete or replace files without a question. [Checkpoints](docs/security.md#checkpoints) bring back the files of the project, but not all that Git ignores: `.env` and key files are saved, a local database or a file in an ignored folder is not.
 - What Gemini reads goes to Google. Do not use it on code that you may not share.
 - While `serve` runs with a tunnel, its address is open to the internet. Only apps that you approved get in. Stop the server when you do not use it.

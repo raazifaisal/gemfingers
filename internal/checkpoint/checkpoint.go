@@ -33,6 +33,7 @@ import (
 	"gemfingers/internal/guard"
 	"gemfingers/internal/pathid"
 	"gemfingers/internal/rootfs"
+	"gemfingers/internal/sharedfile"
 	"gemfingers/internal/toolerr"
 )
 
@@ -175,7 +176,7 @@ func (s *Store) locked(fn func() error) error {
 		if err := os.MkdirAll(s.dir, 0o700); err != nil {
 			return err
 		}
-		lock, err := os.OpenFile(filepath.Join(s.dir, "lock"), os.O_CREATE|os.O_RDWR, 0o600)
+		lock, err := sharedfile.Open(filepath.Join(s.dir, "lock"), os.O_CREATE|os.O_RDWR, 0o600)
 		if err != nil {
 			return err
 		}

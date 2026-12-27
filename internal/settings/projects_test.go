@@ -14,6 +14,7 @@ func TestOpenAndRemoveAProject(t *testing.T) {
 	dir := pathid.Canonical(t.TempDir())
 	t.Setenv("GEMFINGERS_HOME", filepath.Join(dir, "gh"))
 	t.Setenv("HOME", filepath.Join(dir, "home"))
+	t.Setenv("USERPROFILE", filepath.Join(dir, "home")) // The same on Windows.
 	a, b, link := filepath.Join(dir, "home", "a"), filepath.Join(dir, "home", "b"), filepath.Join(dir, "home", "link")
 	for _, folder := range []string{a, b} {
 		if err := os.MkdirAll(folder, 0o700); err != nil {

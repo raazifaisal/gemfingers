@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+
+	"gemfingers/internal/sharedfile"
 )
 
 // MaxBytes is the size limit of one log file.
@@ -68,7 +70,7 @@ func (f *File) openLocked(limit int64) error {
 	if info, err := os.Stat(f.Path); err == nil && info.Size() > limit {
 		_ = os.Remove(f.Path)
 	}
-	file, err := os.OpenFile(f.Path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	file, err := sharedfile.Open(f.Path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}

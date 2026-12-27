@@ -40,7 +40,8 @@ type pushWorld struct {
 
 func newPushWorld(t *testing.T) *pushWorld {
 	t.Helper()
-	if _, err := exec.LookPath("git"); err != nil {
+	git, err := exec.LookPath("git")
+	if err != nil {
 		t.Skip("no git")
 	}
 	dir, err := filepath.EvalSymlinks(t.TempDir())
@@ -54,11 +55,12 @@ func newPushWorld(t *testing.T) *pushWorld {
 		}
 	}
 	t.Setenv("HOME", w.home)
+	t.Setenv("USERPROFILE", w.home) // The same on Windows.
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("GIT_CONFIG_GLOBAL", w.home+"/.gitconfig")
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1") // The settings of the system name osxkeychain.
 	t.Setenv("GEMFINGERS_HOME", dir+"/data")
-	t.Setenv("PATH", "/usr/bin:/bin")
+	t.Setenv("PATH", filepath.Dir(git)+":/usr/bin:/bin") // As package gitcmd does it.
 
 	// The login is there only for a program that finds the home folder of the owner.
 	w.write(w.home+"/.config/gh/hosts.yml", "")

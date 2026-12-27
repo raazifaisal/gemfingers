@@ -14,6 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"gemfingers/internal/runtime"
+	"gemfingers/internal/secretfile"
 	"gemfingers/internal/tools"
 )
 
@@ -23,7 +24,7 @@ func fourSessions(t *testing.T) (ctx context.Context, root string, sessions []*m
 	t.Setenv("GEMFINGERS_HOME", t.TempDir())
 	t.Setenv("GEMINI_SPACE_HOME", "")
 	root = runtime.Canonical(t.TempDir())
-	rt := runtime.New(2000, root)
+	rt := runtime.New(10_000, root) // A script starts slowly on a busy Windows.
 	t.Cleanup(func() { rt.KillAll() })
 	tools.Protect(rt)
 	ts := httptest.NewServer(HandlerWith(rt, Options{
@@ -134,6 +135,12 @@ func TestScriptsGetThePlainTextOfAFile(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// The server looks for new secret files again only after a short pause.
+	within(t, "the new .env was not found", func() bool {
+		values := secretfile.For(root)
+		values.Refresh()
+		return !strings.Contains(values.Net(value), value)
+	})
 	code := fmt.Sprintf(`
 names = ["a.json", ".env", "copy.txt", "none"]
 a, env, copy, none = await gather([tools.read_file({"Path": %q + n}) for n in names])

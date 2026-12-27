@@ -47,6 +47,7 @@ func TestPublicRequiresHTTPS(t *testing.T) {
 func TestFromFormHandlesWindowsBackslashesAndQuotes(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	t.Setenv("USERPROFILE", home)
 
 	// Reproduces C:\Users\Administrator (\U and \A invalid JSON escapes if hand-quoted).
@@ -71,6 +72,7 @@ func TestFromFormHandlesWindowsBackslashesAndQuotes(t *testing.T) {
 func TestFormRefusesTheHomeFolder(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	for _, workspace := range []string{"", "~", home, filepath.Dir(home), "/"} {
 		if _, err := FromForm("local", "7676", "", workspace, "en", 45000); err == nil {
 			t.Errorf("workspace %q must be refused", workspace)

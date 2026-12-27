@@ -20,6 +20,7 @@ func testBox(workspace, home string) sandbox {
 func TestSeatbeltProfileHidesHomeExceptWorkspaceAndAllowances(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	sshConfig := filepath.Join(home, ".ssh", "config")
 	if err := os.MkdirAll(filepath.Dir(sshConfig), 0o700); err != nil {
 		t.Fatal(err)

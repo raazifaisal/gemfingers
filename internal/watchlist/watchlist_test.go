@@ -424,7 +424,11 @@ func TestAPutBackThatFailsDoesNotStopTheCommands(t *testing.T) {
 	w, ws := project(t)
 	looks, stopped := countLooks(t, w, 0)
 	w.Before(false)
-	run(t, ws, "mv .git/config .git/kept && mkdir -p .git/config/x") // Nothing can be renamed over this folder.
+	func() {
+		w.mu.Lock() // No look between the two steps: then the folder would be something new.
+		defer w.mu.Unlock()
+		run(t, ws, "mv .git/config .git/kept && mkdir -p .git/config/x") // Nothing can be renamed over this folder.
+	}()
 	from := looks.Load()
 	waitFor(t, "enough looks", func() bool { return looks.Load() > from+maxPutBacks+2 })
 	if stopped.Load() || len(Warnings(ws)) != 1 {

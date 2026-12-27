@@ -21,6 +21,7 @@ func TestParseWorkspaceAndRejectBadPort(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("GEMFINGERS_HOME", home)
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	cfg, err := Parse([]byte(`{"connect":"local","workspace":"~","listenPort":7676,"holdMs":45000}`))
 	if err != nil {
 		t.Fatal(err)
@@ -38,6 +39,7 @@ func TestParseWorkspaceAndRejectBadPort(t *testing.T) {
 
 func TestDefaultsHaveNoWorkspace(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", t.TempDir()) // The same on Windows.
 	cfg, err := Defaults()
 	if err != nil {
 		t.Fatal(err)
@@ -53,6 +55,7 @@ func TestDefaultsHaveNoWorkspace(t *testing.T) {
 func TestExpandWorkspaceWindowsEnvQuotesAndDollarDirs(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	t.Setenv("USERPROFILE", home)
 
 	gotPercent, err := ExpandWorkspace(`%USERPROFILE%/Desktop`)

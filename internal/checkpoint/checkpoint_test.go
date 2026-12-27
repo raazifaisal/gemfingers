@@ -231,6 +231,7 @@ func TestTheProjectCannotRunCodeInTheServer(t *testing.T) {
 	home := t.TempDir()
 	put(t, home, ".gitconfig", "[core]\n\tfsmonitor = \""+evil+"\"\n")
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	t.Setenv("GIT_DIR", filepath.Join(ws, ".git"))
 	t.Setenv("GIT_EXTERNAL_DIFF", evil)
 	id := save(t, s, "one")

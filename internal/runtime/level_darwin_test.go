@@ -319,6 +319,8 @@ func TestTheEndOfTheTimeStopsCommands(t *testing.T) {
 	lab.stays(`while :; do echo x >> beat; sleep 0.02; done`, CommandOptions{Daemon: true})
 	lab.level(Build, 300*time.Millisecond)
 	eventually(t, "the command has ended", func() bool { return len(lab.rt.RunningTasks()) == 0 })
+	lab.rt.levels.settling.Lock() // It leaves the list a moment before it is killed.
+	lab.rt.levels.settling.Unlock()
 	if lab.rt.Effective() != Look {
 		t.Error("the level is not look")
 	}

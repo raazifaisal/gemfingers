@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"gemfingers/internal/sharedfile"
 )
 
 const (
@@ -129,7 +131,7 @@ func (rt *Runtime) appendAuditLine(path string, row auditRecord) {
 	if info, err := os.Stat(path); err == nil && info.Size() >= maxAuditFileBytes {
 		_ = os.Rename(path, path+".1")
 	}
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	f, err := sharedfile.Open(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return
 	}

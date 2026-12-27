@@ -10,6 +10,7 @@ import (
 func TestWalkFilterAgreesWithAllowed(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("GEMFINGERS_HOME", filepath.Join(home, ".gemfingers"))
 	ws := filepath.Join(home, "code", "project")
@@ -56,6 +57,7 @@ func TestWalkFilterAgreesWithAllowed(t *testing.T) {
 func TestWalkFilterRefusesBadWorkspace(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	t.Setenv("USERPROFILE", home)
 	rt := New(1000, home)
 	if _, err := rt.WalkFilter()(filepath.Join(home, "a.txt")); err == nil {

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"regexp"
+	goruntime "runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -488,7 +489,7 @@ func TestMoreRightsNeedThePasskeyAndFewerDoNot(t *testing.T) {
 		{wide, 0, build, build, 0, false},
 		{wide, 0, look, build, h, true}, // Look would have come back in 30 minutes.
 	} {
-		if (s.from == wide || s.to == wide) && !l.rt.SandboxActive() {
+		if (s.from == wide || s.to == wide) && (!l.rt.SandboxActive() || goruntime.GOOS != "darwin") {
 			continue
 		}
 		if s.from == wide {

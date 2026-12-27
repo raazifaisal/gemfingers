@@ -16,7 +16,11 @@ func TestAPutBackThatCannotWorkWritesNothing(t *testing.T) {
 	w, ws := project(t)
 	looks, _ := countLooks(t, w, 0)
 	w.Before(false)
-	run(t, ws, "mv .git/config .git/kept && mkdir -p .git/config/x")
+	func() {
+		w.mu.Lock() // No look between the two steps: then the folder would be something new.
+		defer w.mu.Unlock()
+		run(t, ws, "mv .git/config .git/kept && mkdir -p .git/config/x")
+	}()
 	waitFor(t, "the warning", func() bool { return len(Warnings(ws)) > 0 })
 	before, err := os.Stat(filepath.Join(ws, ".git"))
 	if err != nil {

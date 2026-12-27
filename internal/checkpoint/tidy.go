@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"gemfingers/internal/config"
+	"gemfingers/internal/sharedfile"
 )
 
 const (
@@ -94,7 +95,7 @@ func removeOldStores(mine string) {
 		if dir == mine || err != nil || time.Since(info.ModTime()) < keepFor {
 			continue
 		}
-		lock, err := os.OpenFile(filepath.Join(dir, "lock"), os.O_RDWR, 0)
+		lock, err := sharedfile.Open(filepath.Join(dir, "lock"), os.O_RDWR, 0)
 		if err != nil {
 			continue
 		}

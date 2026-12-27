@@ -219,7 +219,7 @@ func TestJudgeNamesAllThatTheShellDeletes(t *testing.T) {
 		}
 		fill()
 	}
-	if judged < 100 || deleted < 300 {
+	if judged < 100 || deleted < 100*len(shells) {
 		t.Errorf("too few lines: %d, %d files", judged, deleted)
 	}
 }

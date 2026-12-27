@@ -613,8 +613,8 @@ func (w *Watch) look() *state {
 		}
 	}
 	for name, config := range now.configs {
-		// At the first look there is no older version to put back.
-		if config.failed || config.unread && w.last == nil {
+		// Without an older version there is nothing to put back.
+		if config.failed || config.unread && last.configs[name].raw == nil {
 			now.hidden = append(now.hidden, name)
 		}
 	}

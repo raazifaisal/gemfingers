@@ -22,6 +22,7 @@ func TestCheckWorkspace(t *testing.T) {
 		t.Skip(err)
 	}
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	t.Setenv("GEMFINGERS_HOME", "")
 	t.Setenv("GEMINI_SPACE_HOME", "")
 	for _, ok := range []string{project, filepath.Dir(project), filepath.Join(home, "new-project")} {

@@ -164,8 +164,10 @@ func (w *procWatch) scan() error {
 		since = append(since, f.since)
 	}
 	known := map[int]proc{}
+	groups := map[int]bool{} // Also those of zombies: their numbers are still in use.
 	var young []proc
 	for _, p := range table {
+		groups[p.pgid] = true
 		if len(since) == 0 || p.zombie {
 			continue
 		}
@@ -188,6 +190,11 @@ func (w *procWatch) scan() error {
 	w.known = known
 	for _, f := range w.families {
 		f.update(young)
+		// A quick shell is a zombie at the first look, which can miss the program that
+		// it has just started. So the shell alone keeps the group.
+		if !groups[f.group] {
+			f.group = 0
+		}
 	}
 	return nil
 }
@@ -231,9 +238,6 @@ func (f *family) update(table []proc) {
 				grew = true
 			}
 		}
-	}
-	if !slices.ContainsFunc(f.members, func(p proc) bool { return p.pgid == f.group }) {
-		f.group = 0
 	}
 	if f.calm++; len(f.members) > 0 {
 		f.calm = 0

@@ -411,6 +411,7 @@ func TestSaveBackslashWorkspaceDoesNotFailJSON(t *testing.T) {
 	t.Setenv("GEMFINGERS_HOME", filepath.Join(home, ".gemfingers"))
 	t.Setenv("GEMINI_SPACE_HOME", "")
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	t.Setenv("USERPROFILE", home)
 	i18n.Set("en")
 

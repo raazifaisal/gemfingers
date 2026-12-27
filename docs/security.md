@@ -244,7 +244,7 @@ This is protection against accidents, not a wall. Commands can read these files,
 - Files over 1 MB, more than 200 secret files, more than 1,000 values in one file, more than about 100 values for one name, and links that lead out of the project. The output of commands can show their values; `read_file` hides them or refuses the file. The server names such files in a warning.
 - Secret files in `node_modules`, `vendor`, `.venv`, and `.git`. `read_file` hides their values, other output does not.
 - Old values in the history of Git. The server knows only what stood in a file while it ran. When `.env` was committed and you changed a key before the last start, `git show`, `git log -p`, and `git diff` print the old one. A key that was ever committed should be replaced where it was made.
-- A secret file that is new, in a very large project, for a few seconds. The search for such files takes at most 2 % of the time. So the output of a background command that makes such a file and prints it can show a value in this time.
+- A secret file that is new, for a moment: up to a few seconds in a very large project or on a slow computer. The search for such files takes at most 2 % of the time, and after a command it always runs. So when you make such a file yourself, another file with the same value can be read in this time, and the output of a background command that makes such a file and prints it can show a value in this time.
 - What older versions wrote. `audit.jsonl` and `audit.jsonl.1` can hold values from before this protection. You can delete both while the server is stopped.
 
 ## Project instruction files

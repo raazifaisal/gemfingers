@@ -4,9 +4,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"gemfingers/internal/checkpoint"
 )
@@ -37,6 +39,9 @@ func (l *lab) put(name, text string) {
 	target := filepath.Join(l.ws, filepath.FromSlash(name))
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		l.t.Fatal(err)
+	}
+	if runtime.GOOS != "darwin" { // There the clock of the files has steps of some milliseconds.
+		time.Sleep(20 * time.Millisecond)
 	}
 	if err := os.WriteFile(target, []byte(text), 0o644); err != nil {
 		l.t.Fatal(err)

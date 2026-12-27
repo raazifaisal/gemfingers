@@ -125,6 +125,7 @@ func TestBwrapSSHFilesWithoutKeys(t *testing.T) {
 		}
 	}
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	t.Setenv("GEMFINGERS_HOME", "")
 	t.Setenv("GEMINI_SPACE_HOME", "")
 

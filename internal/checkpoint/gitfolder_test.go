@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -453,10 +454,13 @@ func TestOddFilesInTheGitFolderDoNotStopASave(t *testing.T) {
 
 // One large file must not push out the versions with staged files.
 func TestTheNewestVersionsStayWhateverTheirSize(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("without the clones of a Mac, a Git folder of this size is left out")
+	}
 	s, ws := gitRepo(t)
 	shell(t, ws, "echo A > f.txt; git add f.txt; echo B > f.txt")
 	id := save(t, s, "one")
-	shell(t, ws, "git reset -q; git reflog expire --expire=now --all; mkdir .git/x; dd if=/dev/zero of=.git/x/large bs=1 count=0 seek=1g 2>/dev/null")
+	shell(t, ws, "git reset -q; git reflog expire --expire=now --all; mkdir .git/x; dd if=/dev/zero of=.git/x/large bs=1 count=0 seek=1073741824 2>/dev/null")
 	for i := range minVersions {
 		put(t, ws, ".git/x/n", fmt.Sprint(i))
 		save(t, s, "more")
@@ -496,7 +500,7 @@ func TestARestoreThatWasKilledLeavesNothing(t *testing.T) {
 
 func TestGitGCDoesNotKeepOldPacks(t *testing.T) {
 	s, ws := gitRepo(t)
-	shell(t, ws, "dd if=/dev/urandom of=random bs=1m count=1 2>/dev/null; git add random; git commit -qm random")
+	shell(t, ws, "dd if=/dev/urandom of=random bs=1048576 count=1 2>/dev/null; git add random; git commit -qm random")
 	for i := range 6 {
 		shell(t, ws, fmt.Sprintf("echo %d > f.txt; git commit -qam c%d; git repack -adq", i, i))
 		save(t, s, "git gc")
@@ -527,7 +531,7 @@ func TestLargeJunkDoesNotPushOutLostHistory(t *testing.T) {
 			s, ws := gitRepo(t)
 			shell(t, ws, "echo work > f.txt && git commit -qam unpushed; "+step.before)
 			save(t, s, "one")
-			shell(t, ws, "dd if=/dev/zero of=.git/objects/pack/pack-junk.pack bs=1 count=0 seek=3g 2>/dev/null; touch .git/x")
+			shell(t, ws, "dd if=/dev/zero of=.git/objects/pack/pack-junk.pack bs=1 count=0 seek=3221225472 2>/dev/null; touch .git/x")
 			save(t, s, "two")
 			for _, part := range strings.Split(step.damage, "SAVE;") {
 				shell(t, ws, part)

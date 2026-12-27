@@ -382,7 +382,7 @@ func TestRunCommandContextCancellationKeepsTaskTracked(t *testing.T) {
 	rt := New(5000, t.TempDir())
 	t.Cleanup(func() { rt.KillAll() })
 	session := rt.Session("cancel-sess")
-	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second) // Enough to start the command.
 	defer cancel()
 	start := time.Now()
 	_, err := RunCommandContext(ctx, rt, session, "sleep 30", false, 5000, false)

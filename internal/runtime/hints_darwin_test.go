@@ -54,7 +54,7 @@ func TestAClosedLocalPortIsNamed(t *testing.T) {
 		t.Fatalf("no hint for a command that worked:\n%s", out)
 	}
 	// Port 1 is free, so this error is what it looks like.
-	if out := lab.run("curl -sS http://127.0.0.1:1"); strings.Contains(out, hintMark) || !strings.Contains(out, "port 1 ") {
+	if out := lab.run("curl -sS http://127.0.0.1:1"); strings.Contains(out, hintMark) || !strings.Contains(out, "port 1 ") && !strings.Contains(out, "127.0.0.1:1 ") { // As curl says it.
 		t.Fatalf("no hint for a server that really is down:\n%s", out)
 	}
 }

@@ -201,6 +201,7 @@ func TestTheAdviceForABrokenConfigWorks(t *testing.T) {
 	t.Setenv("GEMFINGERS_HOME", home)
 	t.Setenv("GEMINI_SPACE_HOME", "")
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	if err := os.WriteFile(config.Path(), []byte(`{"connect":"lo`), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -225,6 +226,7 @@ func TestInitAndConfigSetCloudflareSettings(t *testing.T) {
 	t.Setenv("GEMFINGERS_HOME", home)
 	t.Setenv("GEMINI_SPACE_HOME", "")
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 
 	tok := base64.StdEncoding.EncodeToString([]byte(`{"a":"acc-init","t":"tun-init-id","s":"raw-cf-secret-xyz"}`))
 

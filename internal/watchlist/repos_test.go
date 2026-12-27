@@ -73,6 +73,8 @@ func TestPlacesThatTheSearchCannotCheckAreNamed(t *testing.T) {
 		"commondir that leads out":   {"git init -q a && echo " + outside + " > a/.git/commondir", "a/.git/commondir"},
 		"closed folder":              {repo + "evil a/b && chmod 000 a", "could not be checked for Git settings and hooks that start programs: a."},
 		"closed hooks":               {"git init -q a && mkdir -p a/.git/hooks && echo x > a/.git/hooks/pre-commit && chmod 311 a/.git/hooks", "a/.git/hooks"},
+		"settings that are too large": {"git init -q a && git -C a config core.fsmonitor evil && head -c 1100000 /dev/zero | tr '\\0' '#' >> a/.git/config",
+			"settings and hooks that start programs: a/.git/config."},
 		"bare repository":            {"git init -q --bare a/b && git -C a/b config core.fsmonitor evil", "a/b/config"},
 		"bare with commondir": {"git init -q --bare a && git -C a config core.fsmonitor evil && mkdir b && mv a/HEAD b/ && echo ../a > b/commondir",
 			"changed: a/config"},
@@ -96,6 +98,20 @@ func TestPlacesThatTheSearchCannotCheckAreNamed(t *testing.T) {
 				t.Fatalf("the look at folders that did not change is different: %q and %q", known, again)
 			}
 		})
+	}
+}
+
+// Between two commands the settings are gone, so there is no older version to put back.
+func TestLargeSettingsAfterADeleteAreNamed(t *testing.T) {
+	w, ws := project(t)
+	change(t, w, ws, "true")
+	change(t, w, ws, "rm .git/config")
+	const large = "printf '[core]\n\tfsmonitor = evil\n' > .git/config && head -c 1100000 /dev/zero | tr '\\0' '#' >> .git/config"
+	if text := change(t, w, ws, large); !strings.Contains(text, "settings and hooks that start programs: .git/config.") {
+		t.Errorf("text %q", text)
+	}
+	if text := change(t, w, ws, "true"); text != "" {
+		t.Errorf("said again: %q", text)
 	}
 }
 

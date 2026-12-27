@@ -23,6 +23,7 @@ func cleanupProject(t *testing.T) (ws, sandboxHome string) {
 	base := t.TempDir()
 	home := filepath.Join(base, "home")
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	t.Setenv("GEMFINGERS_HOME", filepath.Join(home, ".gemfingers"))
 	ws = filepath.Join(home, "code", "proj")
 	run := filepath.Join(home, ".gemfingers", "run", "1")

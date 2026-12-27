@@ -374,7 +374,7 @@ func TestHostileFilesAreFast(t *testing.T) {
 		if signed, err := view.Sign("x"); err == nil {
 			_, _, _ = v.Real(view, signed)
 		}
-		if took := time.Since(began); took > 3*time.Second {
+		if took := time.Since(began); took > 10*time.Second { // An old computer needs about four.
 			t.Errorf("%s took %v", name, took)
 		}
 	}

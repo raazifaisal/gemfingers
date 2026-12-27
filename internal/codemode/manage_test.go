@@ -194,7 +194,7 @@ func TestManagerContextCancellation(t *testing.T) {
 	rt := runtime.New(2000, t.TempDir())
 	noop := func(string, string, map[string]any) (Reply, error) { return Reply{}, nil }
 
-	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second) // Enough to start the script.
 	defer cancel()
 	start := time.Now()
 	_, err := mgr.StartContext(ctx, rt, "s1", "await sleep(30)\nreturn 1\n", 5000, noop)

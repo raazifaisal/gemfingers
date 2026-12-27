@@ -11,6 +11,7 @@ import (
 func TestFileToolsRefuseKeyFilesInAnyLetterCase(t *testing.T) {
 	home := Canonical(t.TempDir())
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	t.Setenv("GEMFINGERS_HOME", "")
 	keys := filepath.Join(home, ".ssh")
 	if err := os.MkdirAll(keys, 0o700); err != nil {
@@ -30,6 +31,7 @@ func TestFileToolsRefuseKeyFilesInAnyLetterCase(t *testing.T) {
 func TestRuntimeRefusesAnUnsafeWorkspace(t *testing.T) {
 	home := Canonical(t.TempDir())
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // The same on Windows.
 	for _, workspace := range []string{home, filepath.Dir(home), "/", "", filepath.Join(home, ".ssh"), strings.ToUpper(home)} {
 		rt := New(500, workspace)
 		if _, err := rt.EnsureAllowed(filepath.Join(home, "notes.txt")); err == nil {

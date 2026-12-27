@@ -17,6 +17,7 @@ func TestCommandEnvIsAnAllowlist(t *testing.T) {
 	t.Setenv("SSH_AUTH_SOCK", "/tmp/agent.sock")
 	t.Setenv("LANG", "en_US.UTF-8")
 	t.Setenv("HOME", "/home/me")
+	t.Setenv("USERPROFILE", "/home/me") // The same on Windows.
 
 	env := commandEnv("/work", config.Policy{}, map[string]string{"HOME": "/private"})
 	for _, want := range []string{"PWD=/work", "LANG=en_US.UTF-8", "HOME=/private", "PAGER=cat"} {

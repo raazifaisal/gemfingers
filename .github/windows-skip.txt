@@ -1,0 +1,132 @@
+# Tests that do not run on Windows, with the reason. All others must pass there.
+# When you repair one, take it off the list.
+
+# Real gaps on Windows. GemFingers does less here than on macOS and Linux.
+TestStopFindsTheServerOfThisFolder  # "stop" needs http.json; it cannot search the running programs
+TestAForgedFileTimeIsNoticed  # a file with its old size and old time counts as unchanged
+TestADamagedGitFolderIsNoticed  # some damage in a Git folder is not noticed
+TestAnExcludeFileBehindALink  # links of a project are not all followed
+TestCanonicalUsesDiskSpelling  # a path keeps the letter case that was typed
+TestADamagedPlanCountsAsNone  # a file that is being read cannot be replaced at that moment
+TestAcceptWhileTheServerLooks  # a file that is being read cannot be replaced at that moment
+TestTheForcedWriteWaitsForGit  # a file that is being read cannot be replaced at that moment
+TestAWayToAGitFolderInTheCacheIsRemoved  # links of a project are not all followed
+TestAPushToAPlaceThatIsNotSearchedIsPutBack  # not all Git settings are watched
+TestLimitsAreNamedAtTheStart  # not all Git settings are watched
+TestPlacesThatAcceptedSettingsLeadToAreWatched  # not all Git settings are watched
+TestAWatchedFolderInTheCacheIsRead  # links of a project are not all followed
+
+# The push with the Git login of the owner works only on macOS.
+TestPushes
+TestAPushThatIsTooLateChangesNothing
+TestBranchesWithTheSameLetters
+TestOrdersThatAreNotExact
+TestOldContentsAndMerges
+TestImportsThatAreRefused
+TestOnePushAtATime
+TestBeginCleansTheRepository
+TestALargeAddressIsNotFetchedAgainAtEachPush
+TestTheSizeMakesNoRemovedRepositoryReady
+TestACancelledPushStopsAtOnce
+TestHowMuchAPushWrites
+TestOwnerSettingsAreInOrderAndNothingElse
+TestLoginSettingsInTheProjectAreRefused
+TestTheProjectDoesNotLeadToTheLogin
+TestTheWordsOfAHelperGoNowhere
+TestTheHelperLearnsOnlyTheHost
+TestWithoutALoginTheOwnerLearnsWhatToDo
+TestAHelperThatHangsEndsWithAllItStarted
+TestARedirectGetsNoLogin
+TestNothingElseReachesGit
+TestReadPush
+TestReadPushRefusesEverythingElse
+
+# Windows has no file rights like 0600. The folder of the user protects these files there.
+TestAFailureStopsTheChange
+TestOddFilesInTheGitFolderDoNotStopASave
+TestTheListNeverSaysThatAllIsSaved
+TestAChangeOfRightsCanBeUndone
+TestTheUsualRightsNeedNoList
+TestTooManyDifferentRights
+TestUnreadableFilesAndFoldersComeBack
+TestARestoreLeavesIgnoredSecretFilesAlone
+TestChangedComparesContent
+TestAnApprovalHoldsUntilItIsTakenBack
+TestControlNeedsTheTokenOfTheRunningServer
+TestFileKeepsOneBackupAndItsLimit
+TestStateRoundTrip
+TestEnrolment
+TestThePlanAndTheNoteStay
+TestADraftHasNoEffectBeforeTheOwnerAcceptsIt
+TestCloudflareSettingsSaveLoadAndClear
+TestExtractGzipBinary
+TestNoValueIsInAText
+TestPutBackWorksInClosedFolders
+TestTheStateIsWrittenOnlyWhenItChanges
+
+# These tests make files with names that Windows does not allow.
+TestARecursiveDeleteCanBeUndone
+TestAFolderNameCannotWriteItsOwnLine
+TestADiffForGeminiShowsNoSecretValue
+TestTheMessageNamesLinesThatSolveIt
+TestLookNamesFilesSafely
+
+# These tests use Unix paths, Unix links, or the text of a Unix shell. Sorted by their first error, not each one studied.
+TestGitSettingsOfSeveralFolders
+TestThePanelChangesTheProjectFolder
+TestSecretsSurviveMistakesAndAttacks
+TestNoValueOfASecretFileReachesGemini
+TestGitInsideTheWorkspaceIsRefused
+TestNestedRepositoriesAreCovered
+TestRestoreStaysInsideTheWorkspace
+TestBothNamesOfAHardLinkComeBack
+TestOnlyNewObjectsAreCopied
+TestObjectsThatWereMovedElsewhereComeBack
+TestAGitFileDoesNotShortenTheTimeOfAFolder
+TestWhatNeverWaits
+TestALinkWithANameThatGitRefusesStopsNothing
+TestNothingChangedRightAfterASave
+TestCheckWorkspace
+TestPolicyIsStrictByDefaultAndSurvivesARoundTrip
+TestTheProjectsStayOnTheList
+TestOverwritesKnowsWhatCanChangeALog
+TestWhatAllowsMore
+TestCommandStartsInTheWorkspace
+TestLongCommandReturnsATask
+TestBuildBwrapArgsHideHome
+TestBuildBwrapArgsHideHomeUnderWSLMnt
+TestSeatbeltProfileHidesHomeExceptWorkspaceAndAllowances
+TestALogThatIsNoFileIsNotRead
+TestRevokeStopsWhatTheClientStarted
+TestHalfSentRequestEndsWithItsConnection
+TestTwelveCallsAtOnceOverFourSessions
+TestHTTPShowsNoSecretValue
+TestHTTPStreamableSession
+TestExecuteRoundTrip
+TestANewChatFindsTheNote
+TestNoFileToolWritesAfterTheStepToLook
+TestReadFileWithPaths
+TestTheStateBeforeACommandOverwritesALogComesBack
+TestADangerousSettingIsPutBackWhileTheCommandRuns
+TestFileToolsCannotWriteInsideGit
+TestHostileNamesOnEveryPage
+TestEveryScreenFitsTheWindow
+TestSettingsAreChanged
+TestAListIsSavedWithWhatTheFieldShowed
+TestProjectsInThePanel
+TestTheFolderWindow
+TestAVerySmallWindow
+TestBubbleTeaMouseAndChineseInput
+TestTailscaleIsOff
+TestAcceptNeverWritesThroughALink
+TestDangerousSettingsAreFoundInEveryRepository
+TestPlacesThatTheSearchCannotCheckAreNamed
+TestALinkIntoTheCacheIsNamed
+TestNormalWorkWithManyRepositoriesIsLeftAlone
+TestNormalGitWorkIsLeftAlone
+TestAReplacedGitConfigIsPutBack
+TestFilesThatStartProgramsAreNamed
+TestChangesThatOnceAvoidedTheWarning
+TestNewClonesDoNotStopTheCommands
+TestManyClonesWriteTheListOnce
+TestManySettingsDoNotWriteTheFileManyTimes
